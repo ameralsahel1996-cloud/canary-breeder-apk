@@ -1,0 +1,16 @@
+{
+  "name": "canary-breeder",
+  "version": "1.0.0",
+  "description": "تطبيق مربي الكناري - حسن بدور",
+  "scripts": {
+    "build": "echo 'Ready'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/local-notifications": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.0.0"
+  }
+}
