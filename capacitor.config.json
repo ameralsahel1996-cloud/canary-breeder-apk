@@ -1,0 +1,6 @@
+{
+  "appId": "com.hasan.canarybreeder",
+  "appName": "المربي",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
