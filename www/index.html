@@ -210,22 +210,6 @@
       margin-top: 10px;
     }
 
-    .egg-editor-card {
-      background: #f9fafb;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
-      margin-top: 10px;
-    }
-
-    .egg-row {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 10px;
-      margin-top: 8px;
-    }
-
     .bird-card-row {
       display: flex;
       flex-wrap: wrap;
@@ -241,6 +225,7 @@
 
     .row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
     .sub-meta { font-size: 0.82rem; color: var(--muted); margin-top: 5px; line-height: 1.5; }
+    .auto-hint { font-size: 0.78rem; color: var(--green); font-weight: 700; margin-top: 6px; }
     .install-tip {
       background: #111827;
       color: #f9fafb;
@@ -256,9 +241,9 @@
   <header>
     <div>
       <h1>🐦 حسن بدور • تطبيق مربي الكناري</h1>
-      <small>نسخة أوفلاين متكاملة • حفظ تلقائي + إشعارات</small>
+      <small>نسخة أوفلاين متكاملة • حفظ تلقائي على الجهاز</small>
     </div>
-    <span class="pill-status" id="notifStatusBadge">الإشعارات: فحص...</span>
+    <span class="pill-status">أوفلاين ✓</span>
   </header>
 
   <nav class="tabs" id="tabsBar">
@@ -297,19 +282,41 @@
       <div class="card">
         <h2>إضافة قفص</h2>
         <div class="grid">
-          <div><label>اسم أو رقم القفص</label><input id="cageName" placeholder="مثال: قفص تزاوج 1" /></div>
           <div>
             <label>نوع القفص</label>
-            <select id="cageType">
+            <select id="cageType" onchange="onCageTypeOrPrefixChange()">
               <option value="تزاوج">قفص تزاوج (إنتاج)</option>
               <option value="تطيير">قفص تطيير</option>
               <option value="عزل / غيار ريش">عزل / غيار ريش</option>
             </select>
           </div>
-          <div><label>السعة القصوى</label><input id="cageCap" type="number" min="1" value="2" /></div>
+          <div>
+            <label>اختيار بادئة سريعة</label>
+            <select id="cagePrefixPreset" onchange="applyCagePreset()">
+              <option value="قفص تزاوج ">بادئة: قفص تزاوج </option>
+              <option value="إنتاج - ">بادئة: إنتاج - </option>
+              <option value="قفص تطيير ">بادئة: قفص تطيير </option>
+              <option value="عزل - ">بادئة: عزل - </option>
+              <option value="__custom__">بادئة مخصصة...</option>
+            </select>
+          </div>
+          <div>
+            <label>البادئة (لزيادة الرقم تلقائياً +1)</label>
+            <input id="cagePrefix" value="قفص تزاوج " oninput="suggestNextCageName()" placeholder="مثال: قفص تزاوج " />
+          </div>
+          <div>
+            <label>اسم أو رقم القفص</label>
+            <input id="cageName" placeholder="مثال: قفص تزاوج 001" />
+          </div>
+          <div>
+            <label>السعة القصوى</label>
+            <input id="cageCap" type="number" min="1" value="2" />
+          </div>
         </div>
-        <div style="margin-top:10px;">
+        <div class="auto-hint" id="cageAutoHint"></div>
+        <div style="margin-top:10px;" class="row-actions">
           <button type="button" class="btn" onclick="addCage()">+ إضافة القفص</button>
+          <button type="button" class="btn btn-blue btn-sm" onclick="suggestNextCageName(true)">توليد الرقم التالي (+1)</button>
         </div>
       </div>
 
@@ -324,7 +331,25 @@
       <div class="card">
         <h2>إضافة طائر</h2>
         <div class="grid">
-          <div><label>رقم الحلقة / الاسم</label><input id="birdRing" placeholder="مثال: YK-102" /></div>
+          <div>
+            <label>اختيار بادئة سريعة</label>
+            <select id="birdPrefixPreset" onchange="applyBirdPreset()">
+              <option value="YK-">بادئة: YK-</option>
+              <option value="RD-">بادئة: RD-</option>
+              <option value="BR-">بادئة: BR-</option>
+              <option value="M-">بادئة: M-</option>
+              <option value="F-">بادئة: F-</option>
+              <option value="__custom__">بادئة مخصصة...</option>
+            </select>
+          </div>
+          <div>
+            <label>البادئة (لزيادة الرقم تلقائياً +1)</label>
+            <input id="birdPrefix" value="YK-" oninput="suggestNextBirdRing()" placeholder="مثال: YK-" />
+          </div>
+          <div>
+            <label>رقم الحلقة / الاسم (فريد)</label>
+            <input id="birdRing" placeholder="مثال: YK-001" />
+          </div>
           <div><label>النوع / اللون</label><input id="birdBreed" placeholder="يوركشاير / أحمر" /></div>
           <div>
             <label>الجنس</label>
@@ -339,8 +364,10 @@
           <div><label>سعر الشراء / التقديري</label><input id="birdCost" type="number" min="0" step="0.01" placeholder="0" /></div>
           <div><label>القفص</label><select id="birdCage"></select></div>
         </div>
-        <div style="margin-top:10px;">
+        <div class="auto-hint" id="birdAutoHint"></div>
+        <div style="margin-top:10px;" class="row-actions">
           <button type="button" class="btn" onclick="addBird()">+ تسجيل الطائر</button>
+          <button type="button" class="btn btn-blue btn-sm" onclick="suggestNextBirdRing(true)">توليد الرقم التالي (+1)</button>
         </div>
       </div>
 
@@ -367,7 +394,7 @@
       <div class="card">
         <h2>إضافة فرخ جديد (من زوج مملوك معروف)</h2>
         <div class="grid">
-          <div><label>رقم الحلقة / رمز الفرخ</label><input id="chickRing" placeholder="مثال: CH-01" /></div>
+          <div><label>رقم الحلقة / رمز الفرخ</label><input id="chickRing" placeholder="مثال: CH-001" /></div>
           <div><label>النوع / اللون</label><input id="chickBreed" placeholder="يوركشاير / أحمر" /></div>
           <div>
             <label>أهل الفرخ (زوج مملوك: أنثى + ذكر)</label>
@@ -425,7 +452,7 @@
       </div>
 
       <div class="card">
-        <h2>الحضنات المسجلة وتثبيت حالة كل بيضة والفقس</h2>
+        <h2>الحضنات المسجلة</h2>
         <div id="clutchesList"></div>
       </div>
 
@@ -514,15 +541,6 @@
     <!-- النسخ والتثبيت -->
     <section id="backup" class="panel">
       <div class="card">
-        <h2>إعدادات واختبار الإشعارات</h2>
-        <p class="sub-meta">يتم جدولة الإشعارات تلقائياً لمواعيد الفقس، فحص البيض، الفطام (30 يوماً)، والمهام. تأكد من السماح بالإشعارات في الهاتف.</p>
-        <div class="row-actions" style="margin-top:10px;">
-          <button type="button" class="btn btn-blue" onclick="requestNotificationPermission(true)">طلب / تحديث إذن الإشعارات</button>
-          <button type="button" class="btn btn-green" onclick="sendTestNotification()">إرسال إشعار تجريبي الآن</button>
-        </div>
-      </div>
-
-      <div class="card">
         <h2>النسخ الاحتياطي واستعادة البيانات</h2>
         <p class="sub-meta">يتم حفظ كل شيء تلقائياً على متصفح هاتفك. يمكنك تصدير ملف نسخة احتياطية للاحتفاظ به أو نقله.</p>
         <div class="row-actions" style="margin-top:10px;">
@@ -551,8 +569,8 @@
 
     const initialDB = {
       cages: [
-        { id: "cage_1", name: "قفص تزاوج 1", type: "تزاوج", capacity: 2, matingDate: "" },
-        { id: "cage_2", name: "قفص التطيير", type: "تطيير", capacity: 15, matingDate: "" }
+        { id: "cage_1", name: "قفص تزاوج 001", type: "تزاوج", capacity: 2, matingDate: "" },
+        { id: "cage_2", name: "قفص تطيير 001", type: "تطيير", capacity: 15, matingDate: "" }
       ],
       birds: [],
       chicks: [],
@@ -569,221 +587,9 @@
     let selectedChickId = null;
     let maturingChickId = null;
     let movingChickId = null;
-    let expandedClutchEggsId = null;
 
-    function getCapacitorLocalNotifications() {
-      if (
-        window.Capacitor &&
-        window.Capacitor.Plugins &&
-        window.Capacitor.Plugins.LocalNotifications
-      ) {
-        return window.Capacitor.Plugins.LocalNotifications;
-      }
-      return null;
-    }
-
-    function updateNotifBadge(text, ok = false) {
-      const badge = document.getElementById("notifStatusBadge");
-      if (!badge) return;
-      badge.textContent = text;
-      badge.style.color = ok ? "#4ade80" : "#fbbf24";
-    }
-
-    async function requestNotificationPermission(showFeedback = false) {
-      const capNotif = getCapacitorLocalNotifications();
-      if (capNotif) {
-        try {
-          const perm = await capNotif.requestPermissions();
-          const granted = perm && perm.display === "granted";
-          updateNotifBadge(granted ? "إشعارات APK مفعّلة ✓" : "الإشعارات مقيدة", granted);
-          if (showFeedback) {
-            alert(granted ? "تم تفعيل إذن الإشعارات بنجاح في التطبيق." : "يرجى تفعيل الإشعارات من إعدادات الهاتف للتطبيق.");
-          }
-          if (granted) await syncAllScheduledNotifications();
-          return granted;
-        } catch (err) {
-          updateNotifBadge("إشعارات APK جاهزة", true);
-          return false;
-        }
-      }
-
-      if ("Notification" in window) {
-        try {
-          if (Notification.permission === "granted") {
-            updateNotifBadge("إشعارات المتصفح ✓", true);
-            if (showFeedback) alert("إذن الإشعارات مفعّل بالفعل.");
-            return true;
-          }
-          if (Notification.permission !== "denied") {
-            const res = await Notification.requestPermission();
-            const ok = res === "granted";
-            updateNotifBadge(ok ? "إشعارات المتصفح ✓" : "الإشعارات غير مفعّلة", ok);
-            if (showFeedback) {
-              alert(ok ? "تم تفعيل إذن الإشعارات." : "لم يتم منح إذن الإشعارات.");
-            }
-            return ok;
-          }
-          updateNotifBadge("الإشعارات محظورة", false);
-          if (showFeedback) alert("الإشعارات محظورة من إعدادات المتصفح/التطبيق.");
-          return false;
-        } catch (e) {
-          updateNotifBadge("أوفلاين ✓", false);
-          return false;
-        }
-      }
-
-      updateNotifBadge("أوفلاين ✓", false);
-      if (showFeedback) alert("هذه البيئة لا تدعم الإشعارات المباشرة؛ استخدم غلاف APK مع LocalNotifications.");
-      return false;
-    }
-
-    function hashStringToIntId(str) {
-      let hash = 2166136261;
-      for (let i = 0; i < str.length; i++) {
-        hash ^= str.charCodeAt(i);
-        hash = Math.imul(hash, 16777619);
-      }
-      return Math.abs(hash % 2147480000) + 1;
-    }
-
-    function buildScheduledNotificationItems() {
-      const items = [];
-      const tStr = today();
-
-      state.clutches.filter(c => c.status === "نشطة").forEach(c => {
-        const candleDay = c.candlingDate || addDays(c.startDate, 5);
-        if (candleDay >= tStr) {
-          items.push({
-            key: `candle_${c.id}_${candleDay}`,
-            title: "🔦 فحص تخصيب البيض",
-            body: `الحضنة: ${c.pair} — الموعد: ${candleDay}`,
-            dateStr: candleDay
-          });
-        }
-        if (c.hatchDate && c.hatchDate >= tStr) {
-          items.push({
-            key: `hatch_${c.id}_${c.hatchDate}`,
-            title: "🐣 موعد فقس البيض المتوقع",
-            body: `الحضنة: ${c.pair} — الموعد: ${c.hatchDate}`,
-            dateStr: c.hatchDate
-          });
-        }
-        if (c.weanDate && c.weanDate >= tStr) {
-          items.push({
-            key: `wean_${c.id}_${c.weanDate}`,
-            title: "🕊️ موعد فطام الفراخ",
-            body: `الحضنة: ${c.pair} — الموعد: ${c.weanDate}`,
-            dateStr: c.weanDate
-          });
-        }
-      });
-
-      state.chicks.forEach(ch => {
-        if (!ch.hatchDate) return;
-        const day30 = addDays(ch.hatchDate, 30);
-        if (day30 >= tStr) {
-          items.push({
-            key: `chick30_${ch.id}_${day30}`,
-            title: "🕊️ فطام ونقل فرخ (30 يوماً)",
-            body: `الفرخ: ${ch.ring} (${ch.breed}) في ${getCageNameById(ch.cageId)}`,
-            dateStr: day30
-          });
-        }
-      });
-
-      state.tasks.forEach(tk => {
-        if (tk.date && tk.date >= tStr) {
-          items.push({
-            key: `task_${tk.id}_${tk.date}`,
-            title: `⏰ مهمة [${tk.cat}]`,
-            body: `${tk.title} — الموعد: ${tk.date}`,
-            dateStr: tk.date
-          });
-        }
-      });
-
-      return items.slice(0, 50);
-    }
-
-    async function syncAllScheduledNotifications() {
-      const capNotif = getCapacitorLocalNotifications();
-      if (!capNotif) return;
-
-      try {
-        const pending = await capNotif.getPending();
-        if (pending && Array.isArray(pending.notifications) && pending.notifications.length) {
-          await capNotif.cancel({ notifications: pending.notifications });
-        }
-
-        const items = buildScheduledNotificationItems();
-        const now = new Date();
-        const notifications = [];
-
-        for (const item of items) {
-          const d = parseLocalDate(item.dateStr);
-          d.setHours(9, 0, 0, 0);
-          if (d.getTime() <= now.getTime()) {
-            const soon = new Date(now.getTime() + 60 * 1000);
-            notifications.push({
-              id: hashStringToIntId(item.key),
-              title: item.title,
-              body: item.body,
-              schedule: { at: soon }
-            });
-          } else {
-            notifications.push({
-              id: hashStringToIntId(item.key),
-              title: item.title,
-              body: item.body,
-              schedule: { at: d }
-            });
-          }
-        }
-
-        if (notifications.length) {
-          await capNotif.schedule({ notifications });
-        }
-      } catch (e) {}
-    }
-
-    async function sendTestNotification() {
-      const capNotif = getCapacitorLocalNotifications();
-      if (capNotif) {
-        const ok = await requestNotificationPermission(false);
-        if (!ok) {
-          return alert("يرجى السماح بالإشعارات أولاً لتجربة الإشعار في التطبيق.");
-        }
-        try {
-          await capNotif.schedule({
-            notifications: [
-              {
-                id: hashStringToIntId("test_" + Date.now()),
-                title: "🐦 تطبيق المربي - إشعار تجريبي",
-                body: "نظام الإشعارات المحلية يعمل بنجاح على هاتفك.",
-                schedule: { at: new Date(Date.now() + 2000) }
-              }
-            ]
-          });
-          alert("سيصل الإشعار التجريبي خلال ثانيتين.");
-          return;
-        } catch (e) {
-          alert("تعذر إرسال الإشعار التجريبي؛ تأكد من تثبيت إضافة LocalNotifications في الغلاف.");
-          return;
-        }
-      }
-
-      if ("Notification" in window) {
-        const ok = await requestNotificationPermission(false);
-        if (ok) {
-          new Notification("🐦 تطبيق المربي - إشعار تجريبي", {
-            body: "نظام الإشعارات يعمل بنجاح."
-          });
-        } else {
-          alert("يرجى السماح بالإشعارات أولاً.");
-        }
-      } else {
-        alert("هذه البيئة لا تدعم الإشعارات المباشرة.");
-      }
+    function normalizeKey(str) {
+      return (str || "").trim().replace(/\s+/g, " ").toLowerCase();
     }
 
     function formatLocalDate(dateObj) {
@@ -806,48 +612,6 @@
       const now = parseLocalDate(today());
       if (isNaN(start.getTime())) return null;
       return Math.floor((now.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
-    }
-
-    function createEggItems(count, startIndex = 1) {
-      const arr = [];
-      const total = Math.max(0, Number(count) || 0);
-      for (let i = 0; i < total; i++) {
-        const num = startIndex + i;
-        arr.push({
-          id: `eg_${Date.now()}_${num}_${Math.random().toString(36).slice(2, 6)}`,
-          label: `بيضة #${num}`,
-          fertility: "غير محددة", // "مخصبة" | "غير مخصبة" | "غير محددة"
-          fertilityLocked: false,
-          hatchOutcome: "بانتظار الفقس", // "تم الفقس" | "موت داخل البيضة" | "بانتظار الفقس"
-          hatchLocked: false,
-          chickName: "",
-          chickId: ""
-        });
-      }
-      return arr;
-    }
-
-    function normalizeClutchEggs(clutch) {
-      const targetCount = Math.max(0, Number(clutch.eggs) || 0);
-      if (!Array.isArray(clutch.eggItems)) {
-        clutch.eggItems = createEggItems(targetCount, 1);
-        return;
-      }
-      clutch.eggItems = clutch.eggItems.map(eg => {
-        const hasFertilityChoice = eg.fertility === "مخصبة" || eg.fertility === "غير مخصبة";
-        const hasHatchChoice = eg.hatchOutcome === "تم الفقس" || eg.hatchOutcome === "موت داخل البيضة";
-        return {
-          ...eg,
-          fertilityLocked: Boolean(eg.fertilityLocked || hasFertilityChoice),
-          hatchLocked: Boolean(eg.hatchLocked || hasHatchChoice)
-        };
-      });
-      if (clutch.eggItems.length < targetCount) {
-        const extra = createEggItems(targetCount - clutch.eggItems.length, clutch.eggItems.length + 1);
-        clutch.eggItems = clutch.eggItems.concat(extra);
-      } else if (clutch.eggItems.length > targetCount) {
-        clutch.eggItems = clutch.eggItems.slice(0, targetCount);
-      }
     }
 
     function cloneInitial() {
@@ -883,8 +647,6 @@
           localStorage.getItem("canary_breeder_app_v11");
         if (!raw) return cloneInitial();
         const p = JSON.parse(raw);
-        const loadedClutches = Array.isArray(p.clutches) ? p.clutches : [];
-        loadedClutches.forEach(c => normalizeClutchEggs(c));
         return {
           cages: Array.isArray(p.cages) ? p.cages.map(c => ({ ...c, matingDate: c.matingDate || "" })) : [],
           birds: Array.isArray(p.birds) ? p.birds.map(b => ({
@@ -898,7 +660,7 @@
             parent: ch.parent || "غير محدد",
             hatchDate: ch.hatchDate || ""
           })) : [],
-          clutches: loadedClutches,
+          clutches: Array.isArray(p.clutches) ? p.clutches : [],
           eggTransfers: Array.isArray(p.eggTransfers) ? p.eggTransfers : [],
           tasks: Array.isArray(p.tasks) ? p.tasks : [],
           sales: Array.isArray(p.sales) ? p.sales : [],
@@ -914,7 +676,6 @@
       try {
         localStorage.setItem(DB_KEY, JSON.stringify(state));
       } catch (e) {}
-      syncAllScheduledNotifications();
       render();
     }
 
@@ -973,6 +734,116 @@
 
     function isBreedingCage(cage) {
       return cage && (cage.type === "تزاوج" || cage.type === "إنتاج");
+    }
+
+    /* --- مساعدة ترقيم البادئة (+1) ابتداءً من 001 ومنع التكرار --- */
+    function buildNextNumberedName(prefix, existingNames, padLength = 3) {
+      const cleanPrefix = prefix || "";
+      const normPrefix = normalizeKey(cleanPrefix);
+      let maxNum = 0;
+      let detectedPad = padLength;
+
+      existingNames.forEach(rawName => {
+        const trimmed = (rawName || "").trim();
+        const normName = normalizeKey(trimmed);
+        if (normPrefix && normName.startsWith(normPrefix)) {
+          const rest = trimmed.slice(cleanPrefix.length).trim();
+          const match = rest.match(/^(\d+)/);
+          if (match) {
+            const num = parseInt(match[1], 10);
+            if (!isNaN(num) && num > maxNum) {
+              maxNum = num;
+              if (match[1].length > detectedPad) {
+                detectedPad = match[1].length;
+              }
+            }
+          }
+        }
+      });
+
+      const nextNum = maxNum + 1;
+      const numStr = String(nextNum).padStart(detectedPad, "0");
+      return `${cleanPrefix}${numStr}`;
+    }
+
+    function applyCagePreset() {
+      const preset = document.getElementById("cagePrefixPreset").value;
+      const prefixInput = document.getElementById("cagePrefix");
+      if (preset !== "__custom__") {
+        prefixInput.value = preset;
+      }
+      suggestNextCageName(true);
+    }
+
+    function onCageTypeOrPrefixChange() {
+      const type = document.getElementById("cageType").value;
+      const presetSelect = document.getElementById("cagePrefixPreset");
+      const prefixInput = document.getElementById("cagePrefix");
+
+      if (type === "تزاوج") {
+        presetSelect.value = "قفص تزاوج ";
+        prefixInput.value = "قفص تزاوج ";
+      } else if (type === "تطيير") {
+        presetSelect.value = "قفص تطيير ";
+        prefixInput.value = "قفص تطيير ";
+      } else if (type === "عزل / غيار ريش") {
+        presetSelect.value = "عزل - ";
+        prefixInput.value = "عزل - ";
+      }
+      suggestNextCageName(true);
+    }
+
+    function suggestNextCageName(forceFill = false) {
+      const type = document.getElementById("cageType").value;
+      const prefix = document.getElementById("cagePrefix").value;
+      const nameInput = document.getElementById("cageName");
+      const hintEl = document.getElementById("cageAutoHint");
+
+      const sameTypeNames = state.cages
+        .filter(c => c.type === type)
+        .map(c => c.name);
+
+      const candidate = buildNextNumberedName(prefix, sameTypeNames, 3);
+      if (forceFill || !nameInput.value.trim()) {
+        nameInput.value = candidate;
+      }
+      if (hintEl) {
+        hintEl.textContent = `الاسم التالي المقترح لنفس النوع (${type}): "${candidate}"`;
+      }
+    }
+
+    function applyBirdPreset() {
+      const preset = document.getElementById("birdPrefixPreset").value;
+      const prefixInput = document.getElementById("birdPrefix");
+      if (preset !== "__custom__") {
+        prefixInput.value = preset;
+      }
+      suggestNextBirdRing(true);
+    }
+
+    function suggestNextBirdRing(forceFill = false) {
+      const prefix = document.getElementById("birdPrefix").value;
+      const ringInput = document.getElementById("birdRing");
+      const hintEl = document.getElementById("birdAutoHint");
+
+      const allBirdRings = state.birds.map(b => b.ring);
+      const candidate = buildNextNumberedName(prefix, allBirdRings, 3);
+      if (forceFill || !ringInput.value.trim()) {
+        ringInput.value = candidate;
+      }
+      if (hintEl) {
+        hintEl.textContent = `رقم الحلقة / الاسم التالي المقترح: "${candidate}"`;
+      }
+    }
+
+    function isDuplicateCageNameInType(name, type) {
+      const target = normalizeKey(name);
+      return state.cages.some(c => c.type === type && normalizeKey(c.name) === target);
+    }
+
+    function isDuplicateBirdRing(ring, ignoreBirdId = null) {
+      const target = normalizeKey(ring);
+      return state.birds.some(b => b.id !== ignoreBirdId && normalizeKey(b.ring) === target);
     }
 
     function getOwnedPairs() {
@@ -1183,14 +1054,20 @@
     }
 
     function addCage() {
-      const name = document.getElementById("cageName").value.trim();
+      const name = document.getElementById("cageName").value.trim().replace(/\s+/g, " ");
       const type = document.getElementById("cageType").value;
       let capacity = parseInt(document.getElementById("cageCap").value, 10) || 1;
       if (!name) return alert("يرجى إدخال اسم القفص");
+
+      if (isDuplicateCageNameInType(name, type)) {
+        return alert(`يوجد بالفعل قفص من نوع "${type}" بنفس الاسم "${name}". يرجى اختيار اسم مختلف.`);
+      }
+
       if (isBreedingCage({ type }) && capacity > 2) capacity = 2;
       state.cages.push({ id: "cg_" + Date.now(), name, type, capacity, matingDate: "" });
       document.getElementById("cageName").value = "";
       saveState();
+      suggestNextCageName(true);
     }
 
     function deleteCage(id) {
@@ -1199,10 +1076,11 @@
       state.birds.forEach(b => { if (b.cageId === id) b.cageId = ""; });
       state.chicks.forEach(ch => { if (ch.cageId === id) ch.cageId = ""; });
       saveState();
+      suggestNextCageName(true);
     }
 
     function addBird() {
-      const ring = document.getElementById("birdRing").value.trim();
+      const ring = document.getElementById("birdRing").value.trim().replace(/\s+/g, " ");
       const breed = document.getElementById("birdBreed").value.trim() || "غير محدد";
       const sex = document.getElementById("birdSex").value;
       const birthDate = document.getElementById("birdBirthDate").value || "";
@@ -1211,6 +1089,9 @@
       const cageId = document.getElementById("birdCage").value;
 
       if (!ring) return alert("يرجى إدخال رقم الحلقة أو اسم الطائر");
+      if (isDuplicateBirdRing(ring)) {
+        return alert(`يوجد بالفعل طائر مسجل بنفس الاسم / رقم الحلقة "${ring}". لا يمكن تكرار الاسم.`);
+      }
       if (!cageId) return alert("يرجى إضافة قفص أولاً من صفحة الأقفاص");
 
       const cage = state.cages.find(c => c.id === cageId);
@@ -1248,6 +1129,7 @@
       document.getElementById("birdRing").value = "";
       document.getElementById("birdCost").value = "";
       saveState();
+      suggestNextBirdRing(true);
     }
 
     function sellBird(birdId) {
@@ -1272,6 +1154,7 @@
       if (oldCageId) syncCageMatingStatus(oldCageId);
 
       saveState();
+      suggestNextBirdRing(true);
     }
 
     function markBirdDead(birdId) {
@@ -1299,6 +1182,7 @@
       if (oldCageId) syncCageMatingStatus(oldCageId);
 
       saveState();
+      suggestNextBirdRing(true);
     }
 
     function moveBird() {
@@ -1334,7 +1218,7 @@
         return alert("لا يمكن إضافة فرخ إلا من زوج مملوك معروف (يجب تسجيل ذكر وأنثى في قائمة الطيور أولاً).");
       }
 
-      const ring = document.getElementById("chickRing").value.trim();
+      const ring = document.getElementById("chickRing").value.trim().replace(/\s+/g, " ");
       const breed = document.getElementById("chickBreed").value.trim() || "غير محدد";
       const chosenPairId = document.getElementById("chickParentSelect").value;
       const chosenPair = ownedPairs.find(p => p.id === chosenPairId) || ownedPairs[0];
@@ -1398,6 +1282,10 @@
       const chick = state.chicks.find(c => c.id === chickId);
       if (!chick) return;
 
+      if (isDuplicateBirdRing(chick.ring)) {
+        return alert(`يوجد بالفعل طائر مسجل بنفس الاسم / رقم الحلقة "${chick.ring}" في قائمة الطيور.`);
+      }
+
       const sexEl = document.getElementById("matureSexSelect");
       const cageEl = document.getElementById("matureCageSelect");
       if (!sexEl || !cageEl) return;
@@ -1435,6 +1323,7 @@
 
       syncCageMatingStatus(targetCageId, today());
       saveState();
+      suggestNextBirdRing(true);
     }
 
     function sellChick(chickId) {
@@ -1492,86 +1381,6 @@
       render();
     }
 
-    function toggleClutchEggsEditor(clutchId) {
-      expandedClutchEggsId = expandedClutchEggsId === clutchId ? null : clutchId;
-      render();
-    }
-
-    function lockEggFertility(clutchId, eggId, fertilityVal) {
-      const cl = state.clutches.find(c => c.id === clutchId);
-      if (!cl) return;
-      normalizeClutchEggs(cl);
-      const egg = cl.eggItems.find(e => e.id === eggId);
-      if (!egg || egg.fertilityLocked) return;
-
-      egg.fertility = fertilityVal;
-      egg.fertilityLocked = true;
-      if (fertilityVal === "غير مخصبة") {
-        egg.hatchOutcome = "غير مخصبة";
-        egg.hatchLocked = true;
-      } else {
-        egg.hatchOutcome = "بانتظار الفقس";
-      }
-      saveState();
-    }
-
-    function lockEggDeadInShell(clutchId, eggId) {
-      const cl = state.clutches.find(c => c.id === clutchId);
-      if (!cl) return;
-      normalizeClutchEggs(cl);
-      const egg = cl.eggItems.find(e => e.id === eggId);
-      if (!egg || egg.hatchLocked) return;
-
-      egg.fertility = "مخصبة";
-      egg.fertilityLocked = true;
-      egg.hatchOutcome = "موت داخل البيضة";
-      egg.hatchLocked = true;
-      saveState();
-    }
-
-    function lockEggHatched(clutchId, eggId) {
-      const cl = state.clutches.find(c => c.id === clutchId);
-      if (!cl) return;
-      normalizeClutchEggs(cl);
-      const egg = cl.eggItems.find(e => e.id === eggId);
-      if (!egg || egg.hatchLocked) return;
-
-      const nameInput = document.getElementById(`eggChickName_${eggId}`);
-      const chickName = (nameInput ? nameInput.value : egg.chickName || "").trim();
-      if (!chickName) {
-        return alert("يرجى إدخال اسم أو رمز الفرخ قبل تثبيت الفقس.");
-      }
-
-      const cageId = cl.cageId || "";
-      const cageBirds = state.birds.filter(b => b.cageId === cageId);
-      const male = cageBirds.find(b => b.sex === "ذكر");
-      const female = cageBirds.find(b => b.sex === "أنثى");
-      const parentText = female && male
-        ? `أنثى: ${female.ring} + ذكر: ${male.ring}`
-        : (cl.pair || "زوج الحضنة");
-      const breedText = (female && female.breed) || (male && male.breed) || "غير محدد";
-      const hatchDateStr = cl.hatchDate || today();
-
-      const newChick = {
-        id: "ch_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
-        ring: chickName,
-        breed: breedText,
-        parent: parentText,
-        hatchDate: hatchDateStr,
-        cageId
-      };
-      state.chicks.push(newChick);
-      selectedChickId = newChick.id;
-
-      egg.chickId = newChick.id;
-      egg.fertility = "مخصبة";
-      egg.fertilityLocked = true;
-      egg.hatchOutcome = "تم الفقس";
-      egg.hatchLocked = true;
-      egg.chickName = chickName;
-      saveState();
-    }
-
     function addClutch() {
       const matedCages = getMatedCages();
       if (!matedCages.length) {
@@ -1592,9 +1401,8 @@
       const hatchDate = addDays(startDate, hatchDays);
       const weanDate = addDays(hatchDate, weanDays);
 
-      const clutchId = "cl_" + Date.now();
       state.clutches.push({
-        id: clutchId,
+        id: "cl_" + Date.now(),
         cageId: chosen.cage.id,
         pair: pairLabel,
         startDate,
@@ -1602,10 +1410,8 @@
         eggs,
         hatchDate,
         weanDate,
-        status: "نشطة",
-        eggItems: createEggItems(eggs, 1)
+        status: "نشطة"
       });
-      expandedClutchEggsId = clutchId;
       saveState();
     }
 
@@ -1622,18 +1428,9 @@
       const toCl = state.clutches.find(c => c.id === toId);
       if (!fromCl || !toCl) return;
 
-      normalizeClutchEggs(fromCl);
-      normalizeClutchEggs(toCl);
-
       if (fromCl.eggs < count) {
         return alert(`الحضنة "${fromCl.pair}" تحتوي على ${fromCl.eggs} بيضة فقط.`);
       }
-
-      const movedEggs = fromCl.eggItems.splice(fromCl.eggItems.length - count, count).map((eg, idx) => ({
-        ...eg,
-        label: `بيضة #${toCl.eggItems.length + idx + 1} (منقولة)`
-      }));
-      toCl.eggItems = toCl.eggItems.concat(movedEggs);
 
       fromCl.eggs -= count;
       toCl.eggs += count;
@@ -1658,7 +1455,6 @@
 
     function deleteClutch(id) {
       state.clutches = state.clutches.filter(c => c.id !== id);
-      if (expandedClutchEggsId === id) expandedClutchEggsId = null;
       saveState();
     }
 
@@ -1740,13 +1536,11 @@
       reader.onload = () => {
         try {
           const parsed = JSON.parse(reader.result);
-          const loadedClutches = Array.isArray(parsed.clutches) ? parsed.clutches : [];
-          loadedClutches.forEach(c => normalizeClutchEggs(c));
           state = {
             cages: Array.isArray(parsed.cages) ? parsed.cages.map(c => ({ ...c, matingDate: c.matingDate || "" })) : [],
             birds: Array.isArray(parsed.birds) ? parsed.birds.map(b => ({ ...b, birthDate: b.birthDate || "", acquiredDate: b.acquiredDate || "", cost: Number(b.cost || 0) })) : [],
             chicks: Array.isArray(parsed.chicks) ? parsed.chicks.map(ch => ({ ...ch, parent: ch.parent || "غير محدد", hatchDate: ch.hatchDate || "" })) : [],
-            clutches: loadedClutches,
+            clutches: Array.isArray(parsed.clutches) ? parsed.clutches : [],
             eggTransfers: Array.isArray(parsed.eggTransfers) ? parsed.eggTransfers : [],
             tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
             sales: Array.isArray(parsed.sales) ? parsed.sales : [],
@@ -1754,6 +1548,8 @@
             losses: Array.isArray(parsed.losses) ? parsed.losses : []
           };
           saveState();
+          suggestNextCageName(true);
+          suggestNextBirdRing(true);
           alert("تم استعادة البيانات بنجاح.");
         } catch {
           alert("ملف النسخة الاحتياطية غير صالح.");
@@ -1766,98 +1562,8 @@
       if (!confirm("هل أنت متأكد من تفريغ جميع البيانات؟")) return;
       state = cloneInitial();
       saveState();
-    }
-
-    function renderEggsEditorHtml(clutch) {
-      normalizeClutchEggs(clutch);
-      const fertileCount = clutch.eggItems.filter(e => e.fertility === "مخصبة").length;
-      const infertileCount = clutch.eggItems.filter(e => e.fertility === "غير مخصبة").length;
-      const hatchedCount = clutch.eggItems.filter(e => e.hatchOutcome === "تم الفقس").length;
-      const deadInShellCount = clutch.eggItems.filter(e => e.hatchOutcome === "موت داخل البيضة").length;
-
-      const rowsHtml = clutch.eggItems.map(egg => {
-        const isFertile = egg.fertility === "مخصبة";
-        const isInfertile = egg.fertility === "غير مخصبة";
-        const isHatchDone = egg.hatchOutcome === "تم الفقس";
-        const isDeadInShell = egg.hatchOutcome === "موت داخل البيضة";
-
-        let statusBadge = `<span class="badge badge-gray">حالة التخصيب: غير محددة</span>`;
-        if (isInfertile) {
-          statusBadge = `<span class="badge badge-loss">غير مخصبة (مثبّت)</span>`;
-        } else if (isFertile) {
-          statusBadge = `<span class="badge badge-ok">مخصبة (مثبّت)</span>`;
-        }
-
-        let hatchBadge = "";
-        if (isHatchDone) {
-          hatchBadge = `<span class="badge badge-prod">تم الفقس • الفرخ: ${egg.chickName || "مسجل"} (مثبّت)</span>`;
-        } else if (isDeadInShell) {
-          hatchBadge = `<span class="badge badge-loss">موت الفرخ داخل البيضة (مثبّت)</span>`;
-        }
-
-        const fertilityButtonsHtml = !egg.fertilityLocked ? `
-          <div class="row-actions">
-            <button type="button" class="btn btn-red btn-sm" onclick="lockEggFertility('${clutch.id}', '${egg.id}', 'غير مخصبة')">1. غير مخصبة</button>
-            <button type="button" class="btn btn-green btn-sm" onclick="lockEggFertility('${clutch.id}', '${egg.id}', 'مخصبة')">2. مخصبة</button>
-          </div>
-        ` : `<span class="badge badge-gray">🔒 التخصيب مثبّت</span>`;
-
-        let hatchSectionHtml = "";
-        if (isFertile) {
-          if (!egg.hatchLocked) {
-            hatchSectionHtml = `
-              <div style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">
-                <div class="sub-meta" style="margin-top:0; margin-bottom:6px; color:var(--ink);"><b>عند موعد الفقس (بيضة مخصبة — التثبيت نهائي):</b></div>
-                <div class="grid">
-                  <div>
-                    <label>اسم / رمز الفرخ (عند الفقس)</label>
-                    <input id="eggChickName_${egg.id}" value="${egg.chickName || ""}" placeholder="مثال: فرخ 1 أو CH-05" />
-                  </div>
-                  <div class="row-actions" style="align-items:flex-end;">
-                    <button type="button" class="btn btn-green btn-sm" onclick="lockEggHatched('${clutch.id}', '${egg.id}')">1. تم الفقس (إضافة للفراخ وتثبيت)</button>
-                    <button type="button" class="btn btn-red btn-sm" onclick="lockEggDeadInShell('${clutch.id}', '${egg.id}')">2. موت الفرخ داخل البيضة (تثبيت)</button>
-                  </div>
-                </div>
-              </div>
-            `;
-          } else {
-            hatchSectionHtml = `
-              <div style="margin-top:8px; padding-top:6px; border-top:1px dashed var(--border);">
-                <span class="badge badge-gray">🔒 قرار الفقس مثبّت نهائياً${isHatchDone && egg.chickName ? ` • الفرخ في خانة الفراخ: ${egg.chickName}` : ""}</span>
-              </div>
-            `;
-          }
-        }
-
-        return `
-          <div class="egg-row">
-            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px;">
-              <div>
-                <b>🥚 ${egg.label}</b>
-                ${statusBadge}
-                ${hatchBadge}
-              </div>
-              ${fertilityButtonsHtml}
-            </div>
-            ${hatchSectionHtml}
-          </div>
-        `;
-      }).join("");
-
-      return `
-        <div class="egg-editor-card">
-          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px;">
-            <b>تعديل وتثبيت حالة البيض (${clutch.eggItems.length} بيضة) — القفص: ${getCageNameById(clutch.cageId)}</b>
-            <div>
-              <span class="badge badge-ok">مخصبة: ${fertileCount}</span>
-              <span class="badge badge-loss">غير مخصبة: ${infertileCount}</span>
-              <span class="badge badge-prod">فقست: ${hatchedCount}</span>
-              <span class="badge badge-gray">موت داخل البيضة: ${deadInShellCount}</span>
-            </div>
-          </div>
-          ${rowsHtml}
-        </div>
-      `;
+      suggestNextCageName(true);
+      suggestNextBirdRing(true);
     }
 
     function render() {
@@ -2084,28 +1790,21 @@
 
       document.getElementById("clutchesList").innerHTML = state.clutches.length
         ? state.clutches.map(c => {
-            normalizeClutchEggs(c);
             const candleDay = c.candlingDate || addDays(c.startDate, 5);
-            const isExpanded = expandedClutchEggsId === c.id;
-            const eggsBoxHtml = isExpanded ? renderEggsEditorHtml(c) : "";
             return `
-              <div class="item" style="flex-direction:column;">
-                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; width:100%;">
-                  <div>
-                    <b>${c.pair}</b>
-                    <span class="badge ${c.status === "نشطة" ? "badge-ok" : "badge-gray"}">${c.status}</span>
-                    <span class="badge">البيض: ${c.eggs}</span>
-                    <div class="sub-meta">
-                      الحضانة: <b>${c.startDate}</b> | فحص البيض: <b>${candleDay}</b> | الفقس: <b>${c.hatchDate}</b> | الفطام: <b>${c.weanDate}</b>
-                    </div>
-                  </div>
-                  <div class="row-actions">
-                    <button type="button" class="btn btn-blue btn-sm" onclick="toggleClutchEggsEditor('${c.id}')">${isExpanded ? "إخفاء البيض" : "تعديل البيض والفقس"}</button>
-                    <button type="button" class="btn btn-green btn-sm" onclick="toggleClutch('${c.id}')">${c.status === "نشطة" ? "إتمام" : "تنشيط"}</button>
-                    <button type="button" class="btn btn-red btn-sm" onclick="deleteClutch('${c.id}')">حذف</button>
+              <div class="item">
+                <div>
+                  <b>${c.pair}</b>
+                  <span class="badge ${c.status === "نشطة" ? "badge-ok" : "badge-gray"}">${c.status}</span>
+                  <span class="badge">البيض: ${c.eggs}</span>
+                  <div class="sub-meta">
+                    الحضانة: <b>${c.startDate}</b> | فحص البيض: <b>${candleDay}</b> | الفقس: <b>${c.hatchDate}</b> | الفطام: <b>${c.weanDate}</b>
                   </div>
                 </div>
-                <div style="width:100%;">${eggsBoxHtml}</div>
+                <div class="row-actions">
+                  <button type="button" class="btn btn-green btn-sm" onclick="toggleClutch('${c.id}')">${c.status === "نشطة" ? "إتمام" : "تنشيط"}</button>
+                  <button type="button" class="btn btn-red btn-sm" onclick="deleteClutch('${c.id}')">حذف</button>
+                </div>
               </div>
             `;
           }).join("")
@@ -2193,9 +1892,9 @@
     document.getElementById("transferDate").value = today();
     document.getElementById("taskDate").value = today();
     document.getElementById("finDate").value = today();
-
     render();
-    requestNotificationPermission(false).then(() => syncAllScheduledNotifications());
+    suggestNextCageName(true);
+    suggestNextBirdRing(true);
   </script>
 </body>
 </html>
