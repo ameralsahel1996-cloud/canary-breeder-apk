@@ -30,7 +30,7 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Generate Android icons from www/icon.png
+      - name: Generate Android icons from www/morabe.png
         run: npx @capacitor/assets generate --android --assetPath www --iconBackgroundColor '#111827' --iconBackgroundColorDark '#111827'
 
       - name: Add Notification Permissions to Manifest
