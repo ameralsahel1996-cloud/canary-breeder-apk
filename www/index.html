@@ -360,10 +360,11 @@
             <input id="cageName" placeholder="مثال: قفص تزاوج 001" />
           </div>
           <div>
-            <label>السعة القصوى</label>
+            <label>السعة القصوى (للبالغين في التزاوج)</label>
             <input id="cageCap" type="number" min="1" value="2" />
           </div>
         </div>
+        <div class="sub-meta">في قفص التزاوج: طائران بالغان كحد أقصى (ذكر + أنثى) وعدد غير محدد من الفراخ.</div>
         <div class="auto-hint" id="cageAutoHint"></div>
         <div style="margin-top:10px;" class="row-actions">
           <button type="button" class="btn" onclick="addCage()">+ إضافة القفص</button>
@@ -460,7 +461,7 @@
           <div><label>تاريخ الفقس (الميلاد)</label><input id="chickHatchDate" type="date" /></div>
           <div><label>القفص الحالي</label><select id="chickCage"></select></div>
         </div>
-        <div class="sub-meta">يمكن إضافة فرخ حتى بدون وجود زوج مملوك مسجل في غرفة الإنتاج (يُعدّ الأهل غير محددين).</div>
+        <div class="sub-meta">يمكن إضافة فرخ حتى بدون أهل في غرفة الإنتاج، كما يمكن وضع عدد غير محدد من الفراخ في قفص التزاوج.</div>
         <div style="margin-top:10px;">
           <button type="button" class="btn" onclick="addChick()">+ إضافة الفرخ</button>
         </div>
@@ -490,7 +491,7 @@
           <div><label>مدة الفقس (أيام)</label><input id="hatchDays" type="number" min="10" max="20" value="13" /></div>
           <div><label>مدة الفطام بعد الفقس (أيام)</label><input id="weanDays" type="number" min="20" max="45" value="30" /></div>
         </div>
-        <div class="sub-meta">يتم تلقائياً جدولة فحص التخصيب بعد 4 أيام، وتجهيز سجل لكل بيضة لتحديد التخصيب والفقس.</div>
+        <div class="sub-meta">يتم فحص التخصيب بعد 4 أيام (ملقحة / غير ملقحة)، ثم تحديد (فقست / لم تفقس) للبيضة الملقحة فقط.</div>
         <div style="margin-top:10px;">
           <button type="button" class="btn" onclick="addClutch()">+ حفظ الحضنة وحساب المواعيد</button>
         </div>
@@ -510,7 +511,7 @@
       </div>
 
       <div class="card">
-        <h2>الحضنات المسجلة ومتابعة البيض (التخصيب بعد 4 أيام والفقس)</h2>
+        <h2>الحضنات المسجلة ومتابعة البيض</h2>
         <div id="clutchesList"></div>
       </div>
 
@@ -623,7 +624,7 @@
   </main>
 
   <script>
-    const DB_KEY = "canary_breeder_app_v18";
+    const DB_KEY = "canary_breeder_app_v19";
 
     const initialDB = {
       cages: [
@@ -714,15 +715,18 @@
           chickId: ""
         });
       }
-      return list.map((item, idx) => ({
-        ...item,
-        num: idx + 1,
-        fertileStatus: item.fertileStatus || "pending",
-        fertileDate: item.fertileDate || addDays(startDate || today(), 4),
-        hatchStatus: item.hatchStatus || "pending",
-        hatchDate: item.hatchDate || "",
-        chickId: item.chickId || ""
-      }));
+      return list.map((item, idx) => {
+        const fStatus = item.fertileStatus || "pending";
+        return {
+          ...item,
+          num: idx + 1,
+          fertileStatus: fStatus,
+          fertileDate: item.fertileDate || addDays(startDate || today(), 4),
+          hatchStatus: fStatus === "fertile" ? (item.hatchStatus || "pending") : "pending",
+          hatchDate: fStatus === "fertile" ? (item.hatchDate || "") : "",
+          chickId: fStatus === "fertile" ? (item.chickId || "") : ""
+        };
+      });
     }
 
     function cloneInitial() {
@@ -751,6 +755,7 @@
       try {
         const raw =
           localStorage.getItem(DB_KEY) ||
+          localStorage.getItem("canary_breeder_app_v18") ||
           localStorage.getItem("canary_breeder_app_v17") ||
           localStorage.getItem("canary_breeder_app_v16") ||
           localStorage.getItem("canary_breeder_app_v15") ||
@@ -849,14 +854,40 @@
       return c ? c.name : "غير محدد";
     }
 
-    function getCageOccupancy(cageId, ignoreBirdId = null, ignoreChickId = null) {
-      const birdsCount = state.birds.filter(b => b.cageId === cageId && b.id !== ignoreBirdId).length;
-      const chicksCount = state.chicks.filter(ch => ch.cageId === cageId && ch.id !== ignoreChickId).length;
-      return birdsCount + chicksCount;
-    }
-
     function isBreedingCage(cage) {
       return cage && (cage.type === "تزاوج" || cage.type === "إنتاج");
+    }
+
+    /* في أقفاص التزاوج: الفراخ غير محددة العدد، والبالغون لهم سعة القفص (بحد أقصى 2).
+       في الأقفاص الأخرى: إجمالي الطيور والفراخ ضمن سعة القفص. */
+    function canAddAdultToCage(cage, ignoreBirdId = null) {
+      if (!cage) return { ok: false, message: "القفص غير موجود" };
+      const adultsCount = state.birds.filter(b => b.cageId === cage.id && b.id !== ignoreBirdId).length;
+      if (isBreedingCage(cage)) {
+        const maxAdults = Math.min(2, Number(cage.capacity) || 2);
+        if (adultsCount >= maxAdults) {
+          return { ok: false, message: `قفص التزاوج "${cage.name}" يتسع لزوج بالغ واحد فقط (ذكر + أنثى)` };
+        }
+        return { ok: true };
+      }
+      const chicksCount = state.chicks.filter(ch => ch.cageId === cage.id).length;
+      if (adultsCount + chicksCount >= cage.capacity) {
+        return { ok: false, message: `القفص "${cage.name}" وصل إلى سعته القصوى (${cage.capacity})` };
+      }
+      return { ok: true };
+    }
+
+    function canAddChickToCage(cage, ignoreChickId = null) {
+      if (!cage) return { ok: false, message: "القفص غير موجود" };
+      if (isBreedingCage(cage)) {
+        return { ok: true }; // عدد غير محدد من الفراخ في قفص التزاوج
+      }
+      const adultsCount = state.birds.filter(b => b.cageId === cage.id).length;
+      const chicksCount = state.chicks.filter(ch => ch.cageId === cage.id && ch.id !== ignoreChickId).length;
+      if (adultsCount + chicksCount >= cage.capacity) {
+        return { ok: false, message: `القفص "${cage.name}" وصل إلى سعته القصوى (${cage.capacity})` };
+      }
+      return { ok: true };
     }
 
     function buildNextNumberedName(prefix, existingNames, padLength = 3) {
@@ -888,7 +919,6 @@
       return `${cleanPrefix}${numStr}`;
     }
 
-    /* ترقيم ملاحق لطيور المطير (أقفاص التطيير) من نفس البادئة */
     function getNextFlightCageRing(prefix = "YK-") {
       const flightCageIds = new Set(
         state.cages.filter(c => c.type === "تطيير").map(c => c.id)
@@ -1067,40 +1097,42 @@
     function validateBreedingCagePlacement(cage, incomingBird, ignoreBirdId = null) {
       if (!isBreedingCage(cage)) return { ok: true };
 
-      const existing = state.birds.filter(b => b.cageId === cage.id && b.id !== ignoreBirdId);
+      const existingAdults = state.birds.filter(b => b.cageId === cage.id && b.id !== ignoreBirdId);
+      const maxAdults = Math.min(2, Number(cage.capacity) || 2);
 
-      if (existing.length >= 2) {
-        return { ok: false, message: `قفص التزاوج "${cage.name}" مخصص لزوج واحد فقط (ذكر وأنثى).` };
+      if (existingAdults.length >= maxAdults) {
+        return { ok: false, message: `قفص التزاوج "${cage.name}" مخصص لزوج بالغ واحد فقط (ذكر وأنثى)` };
       }
 
       if (incomingBird.sex === "ذكر" || incomingBird.sex === "أنثى") {
-        const sameSex = existing.find(b => b.sex === incomingBird.sex);
+        const sameSex = existingAdults.find(b => b.sex === incomingBird.sex);
         if (sameSex) {
           return {
             ok: false,
-            message: `غير مسموح بإضافة طائرين من نفس الجنس (${incomingBird.sex}) في نفس قفص التزاوج "${cage.name}".`
+            message: `غير مسموح بإضافة طائرين بالغين من نفس الجنس (${incomingBird.sex}) في قفص التزاوج "${cage.name}"`
           };
         }
-      } else if (existing.length >= 1) {
+      } else if (existingAdults.length >= 1) {
         return {
           ok: false,
-          message: `في قفص التزاوج "${cage.name}" يُشترط تحديد الجنس (ذكر + أنثى) لتكوين زوج إنتاج.`
+          message: `في قفص التزاوج "${cage.name}" يُشترط تحديد الجنس (ذكر + أنثى) للبالغين`
         };
       }
 
       return { ok: true };
     }
 
-    function getCageStatusLabel(cage, birdsInCage) {
+    function getCageStatusLabel(cage, adultsInCage, chicksInCage) {
       if (isBreedingCage(cage)) {
-        const hasMale = birdsInCage.some(b => b.sex === "ذكر");
-        const hasFemale = birdsInCage.some(b => b.sex === "أنثى");
+        const hasMale = adultsInCage.some(b => b.sex === "ذكر");
+        const hasFemale = adultsInCage.some(b => b.sex === "أنثى");
+        const chicksTxt = chicksInCage.length ? ` • فراخ: ${chicksInCage.length}` : "";
         if (hasMale && hasFemale) {
           const mDate = cage.matingDate ? ` • تزاوج: ${cage.matingDate}` : "";
-          return { text: `للإنتاج (زوج متكامل${mDate})`, cls: "badge-prod" };
+          return { text: `للإنتاج (زوج متكامل${mDate}${chicksTxt})`, cls: "badge-prod" };
         }
-        if (birdsInCage.length === 1) return { text: "بانتظار شريك (إنتاج)", cls: "badge-info" };
-        return { text: "قفص تزاوج فارغ", cls: "badge-gray" };
+        if (adultsInCage.length === 1) return { text: `بانتظار شريك (إنتاج${chicksTxt})`, cls: "badge-info" };
+        return { text: `قفص تزاوج فارغ${chicksTxt}`, cls: "badge-gray" };
       }
       return { text: cage.type, cls: "badge-info" };
     }
@@ -1166,7 +1198,10 @@
           <div class="detail-box">
             <b>الأقفاص (${state.cages.length}):</b><br />
             ${state.cages.length
-              ? state.cages.map(c => `• <b>${escapeHTML(c.name)}</b> (${escapeHTML(c.type)}) — السعة: ${c.capacity}`).join("<br />")
+              ? state.cages.map(c => {
+                  const capLabel = isBreedingCage(c) ? `بالغون: ${Math.min(2, c.capacity)} + فراخ غير محدودة` : `السعة: ${c.capacity}`;
+                  return `• <b>${escapeHTML(c.name)}</b> (${escapeHTML(c.type)}) — ${capLabel}`;
+                }).join("<br />")
               : "لا توجد أقفاص مسجلة."}
           </div>
         `;
@@ -1214,8 +1249,7 @@
       }
 
       if (isBreedingCage({ type }) && capacity > 2) capacity = 2;
-      const newCage = { id: "cg_" + Date.now(), name, type, capacity, matingDate: "" };
-      state.cages.push(newCage);
+      state.cages.push({ id: "cg_" + Date.now(), name, type, capacity, matingDate: "" });
       document.getElementById("cageName").value = "";
       saveState();
       suggestNextCageName(true);
@@ -1246,22 +1280,21 @@
       if (!cageId) return showToast("يرجى إضافة قفص أولاً");
 
       const cage = state.cages.find(c => c.id === cageId);
-      const occupied = getCageOccupancy(cageId);
-      if (cage && occupied >= cage.capacity) {
-        return showToast(`القفص "${cage.name}" وصل إلى سعته القصوى (${cage.capacity})`);
-      }
+      if (!cage) return showToast("القفص غير موجود");
 
-      if (cost > 0) {
-        state.payments.unshift({
-          id: "py_" + Date.now(),
-          desc: `شراء ${sex === "فرخ / غير محدد" ? "فرخ" : "طائر"} (${ring} - ${breed})`,
-          amount: cost,
-          date: acquiredDate
-        });
-      }
-
-      /* إذا كان الجنس "فرخ / غير محدد" يُضاف مباشرة لقسم الفراخ حتى بدون أهل في غرفة الإنتاج */
       if (sex === "فرخ / غير محدد") {
+        const chickCapCheck = canAddChickToCage(cage);
+        if (!chickCapCheck.ok) return showToast(chickCapCheck.message);
+
+        if (cost > 0) {
+          state.payments.unshift({
+            id: "py_" + Date.now(),
+            desc: `شراء فرخ (${ring} - ${breed})`,
+            amount: cost,
+            date: acquiredDate
+          });
+        }
+
         const ownedPairs = getOwnedPairs();
         const parentSelect = document.getElementById("birdChickParentSelect");
         const chosenPairId = parentSelect ? parentSelect.value : "";
@@ -1292,8 +1325,20 @@
         return showToast(`يوجد طائر مسجل بنفس الاسم "${ring}"`);
       }
 
-      const check = validateBreedingCagePlacement(cage, { sex });
-      if (!check.ok) return showToast(check.message);
+      const breedCheck = validateBreedingCagePlacement(cage, { sex });
+      if (!breedCheck.ok) return showToast(breedCheck.message);
+
+      const capCheck = canAddAdultToCage(cage);
+      if (!capCheck.ok) return showToast(capCheck.message);
+
+      if (cost > 0) {
+        state.payments.unshift({
+          id: "py_" + Date.now(),
+          desc: `شراء طائر (${ring} - ${breed})`,
+          amount: cost,
+          date: acquiredDate
+        });
+      }
 
       const newBird = {
         id: "bd_" + Date.now(),
@@ -1380,13 +1425,11 @@
 
       if (bird.cageId === cageId) return showToast("الطائر موجود بالفعل في هذا القفص");
 
-      const check = validateBreedingCagePlacement(cage, bird, bird.id);
-      if (!check.ok) return showToast(check.message);
+      const breedCheck = validateBreedingCagePlacement(cage, bird, bird.id);
+      if (!breedCheck.ok) return showToast(breedCheck.message);
 
-      const occupied = getCageOccupancy(cageId, bird.id, null);
-      if (occupied >= cage.capacity) {
-        return showToast(`القفص "${cage.name}" ممتلئ (${occupied}/${cage.capacity})`);
-      }
+      const capCheck = canAddAdultToCage(cage, bird.id);
+      if (!capCheck.ok) return showToast(capCheck.message);
 
       const oldCageId = bird.cageId;
       bird.cageId = cageId;
@@ -1414,9 +1457,8 @@
       if (!cageId) return showToast("يرجى اختيار قفص");
 
       const cage = state.cages.find(c => c.id === cageId);
-      if (cage && getCageOccupancy(cageId) >= cage.capacity) {
-        return showToast(`القفص "${cage.name}" وصل إلى سعته القصوى (${cage.capacity})`);
-      }
+      const capCheck = canAddChickToCage(cage);
+      if (!capCheck.ok) return showToast(capCheck.message);
 
       const newChick = {
         id: "ch_" + Date.now(),
@@ -1454,10 +1496,8 @@
         return showToast("الفرخ موجود بالفعل في هذا القفص");
       }
 
-      const occupied = getCageOccupancy(targetCageId, null, chick.id);
-      if (occupied >= cage.capacity) {
-        return showToast(`القفص "${cage.name}" وصل إلى سعته القصوى (${cage.capacity})`);
-      }
+      const capCheck = canAddChickToCage(cage, chick.id);
+      if (!capCheck.ok) return showToast(capCheck.message);
 
       chick.cageId = targetCageId;
       movingChickId = null;
@@ -1489,13 +1529,11 @@
       const cage = state.cages.find(c => c.id === targetCageId);
       if (!cage) return showToast("يرجى اختيار قفص صحيح");
 
-      const check = validateBreedingCagePlacement(cage, { sex: chosenSex });
-      if (!check.ok) return showToast(check.message);
+      const breedCheck = validateBreedingCagePlacement(cage, { sex: chosenSex });
+      if (!breedCheck.ok) return showToast(breedCheck.message);
 
-      const occupied = getCageOccupancy(targetCageId, null, chick.id);
-      if (occupied >= cage.capacity) {
-        return showToast(`القفص "${cage.name}" ممتلئ (${occupied}/${cage.capacity})`);
-      }
+      const capCheck = canAddAdultToCage(cage);
+      if (!capCheck.ok) return showToast(capCheck.message);
 
       const newBird = {
         id: "bd_" + Date.now(),
@@ -1630,12 +1668,14 @@
       const elapsed = daysBetween(cl.startDate, today());
       if (status !== "pending" && elapsed !== null && elapsed < 4) {
         const rem = 4 - elapsed;
-        showToast(`ملاحظة: مضى ${elapsed} ${elapsed === 1 ? "يوم" : "أيام"} فقط (المعتاد بعد 4 أيام، يتبقى ${rem} ${rem === 1 ? "يوم" : "أيام"})`);
+        showToast(`تنبيه: مضى ${elapsed} ${elapsed === 1 ? "يوم" : "أيام"} (فحص التخصيب بعد 4 أيام، يتبقى ${rem} ${rem === 1 ? "يوم" : "أيام"})`);
       }
 
       egg.fertileStatus = status;
-      if (status === "infertile") {
-        egg.hatchStatus = "unhatched";
+      if (status !== "fertile") {
+        egg.hatchStatus = "pending";
+        egg.hatchDate = "";
+        egg.chickId = "";
       }
       saveState();
     }
@@ -1647,9 +1687,15 @@
       const egg = cl.eggDetails.find(e => e.id === eggId);
       if (!egg) return;
 
+      if (egg.fertileStatus !== "fertile") {
+        return showToast("يجب تحديد البيضة كـ (ملقحة) أولاً قبل تحديد حالة الفقس");
+      }
+
       egg.hatchStatus = status;
       if (status === "hatched" && !egg.hatchDate) {
         egg.hatchDate = today();
+      } else if (status !== "hatched") {
+        egg.hatchDate = "";
       }
       saveState();
     }
@@ -1660,6 +1706,10 @@
       cl.eggDetails = normalizeEggDetails(cl.eggs, cl.eggDetails, cl.startDate);
       const egg = cl.eggDetails.find(e => e.id === eggId);
       if (!egg) return;
+
+      if (egg.fertileStatus !== "fertile" || egg.hatchStatus !== "hatched") {
+        return showToast("البيضة يجب أن تكون ملقحة وفقست أولاً");
+      }
 
       if (egg.chickId && state.chicks.some(ch => ch.id === egg.chickId)) {
         return showToast("تم تسجيل هذا الفرخ مسبقاً في قسم الفراخ");
@@ -1949,23 +1999,24 @@
       document.getElementById("fromClutchId").innerHTML = clutchOptions || `<option value="">لا توجد حضنات</option>`;
       document.getElementById("toClutchId").innerHTML = clutchOptions || `<option value="">لا توجد حضنات</option>`;
 
-      /* صفحة الأقفاص: عدم عرض محتويات القفص إلا عند اختياره */
       if (!state.cages.length) {
         document.getElementById("cagesList").innerHTML = `<div class="sub-meta">لم تتم إضافة أقفاص بعد.</div>`;
         document.getElementById("selectedCageBox").innerHTML = "";
       } else {
         document.getElementById("cagesList").innerHTML = state.cages.map(c => {
-          const list = state.birds.filter(b => b.cageId === c.id);
+          const adultsInCage = state.birds.filter(b => b.cageId === c.id);
           const chicksInCage = state.chicks.filter(ch => ch.cageId === c.id);
-          const st = getCageStatusLabel(c, list);
-          const totalOccupied = list.length + chicksInCage.length;
+          const st = getCageStatusLabel(c, adultsInCage, chicksInCage);
+          const capBadgeText = isBreedingCage(c)
+            ? `بالغون: ${adultsInCage.length}/${Math.min(2, c.capacity)} • فراخ: ${chicksInCage.length}`
+            : `${adultsInCage.length + chicksInCage.length} / ${c.capacity}`;
           const isSel = c.id === selectedCageId;
           return `
             <div class="cage-selector-row ${isSel ? "selected" : ""}" onclick="selectCage('${c.id}')">
               <div>
                 <b>${escapeHTML(c.name)}</b>
                 <span class="badge ${st.cls}">${escapeHTML(st.text)}</span>
-                <span class="badge ${totalOccupied >= c.capacity ? "badge" : "badge-ok"}">${totalOccupied} / ${c.capacity}</span>
+                <span class="badge badge-ok">${escapeHTML(capBadgeText)}</span>
               </div>
               <div class="row-actions" onclick="event.stopPropagation()">
                 <button type="button" class="btn btn-blue btn-sm" onclick="selectCage('${c.id}')">${isSel ? "إخفاء المحتوى" : "عرض المحتوى"}</button>
@@ -1979,11 +2030,11 @@
         if (!activeCage) {
           document.getElementById("selectedCageBox").innerHTML = `<div class="sub-meta">اختر قفصاً من القائمة أعلاه لعرض الطيور والفراخ بداخله.</div>`;
         } else {
-          const birdsInCage = state.birds.filter(b => b.cageId === activeCage.id);
+          const adultsInCage = state.birds.filter(b => b.cageId === activeCage.id);
           const chicksInCage = state.chicks.filter(ch => ch.cageId === activeCage.id);
-          const contentHtml = (birdsInCage.length || chicksInCage.length)
+          const contentHtml = (adultsInCage.length || chicksInCage.length)
             ? [
-                ...birdsInCage.map(b => `<span class="badge badge-gray">🐦 ${escapeHTML(b.ring)} • ${escapeHTML(b.sex)} • ${escapeHTML(b.breed)} • العمر: ${escapeHTML(formatAgeFromDate(b.birthDate))}</span>`),
+                ...adultsInCage.map(b => `<span class="badge badge-gray">🐦 ${escapeHTML(b.ring)} • ${escapeHTML(b.sex)} • ${escapeHTML(b.breed)} • العمر: ${escapeHTML(formatAgeFromDate(b.birthDate))}</span>`),
                 ...chicksInCage.map(ch => `<span class="badge badge-info">🐤 فرخ: ${escapeHTML(ch.ring)} • ${escapeHTML(ch.breed)} • العمر: ${escapeHTML(formatAgeFromDate(ch.hatchDate))}</span>`)
               ].join(" ")
             : `<span class="sub-meta">هذا القفص فارغ حالياً.</span>`;
@@ -2181,7 +2232,7 @@
         `;
       }
 
-      /* الحضنات وتفاصيل كل بيضة (التخصيب بعد 4 أيام + الفقس + التسمية الملاحقة للمطير) */
+      /* الحضنات: أولاً ملقحة / غير ملقحة، وعند اختيار ملقحة تظهر فقست / لم تفقس */
       document.getElementById("clutchesList").innerHTML = state.clutches.length
         ? state.clutches.map(c => {
             const candleDay = c.candlingDate || addDays(c.startDate, 4);
@@ -2191,42 +2242,58 @@
 
             const fertileCount = eggsList.filter(e => e.fertileStatus === "fertile").length;
             const infertileCount = eggsList.filter(e => e.fertileStatus === "infertile").length;
-            const hatchedCount = eggsList.filter(e => e.hatchStatus === "hatched").length;
+            const hatchedCount = eggsList.filter(e => e.fertileStatus === "fertile" && e.hatchStatus === "hatched").length;
 
             const eggsRowsHtml = eggsList.map(eg => {
-              const fertBadge = eg.fertileStatus === "fertile"
+              const isFertile = eg.fertileStatus === "fertile";
+              const isInfertile = eg.fertileStatus === "infertile";
+
+              const fertBadge = isFertile
                 ? `<span class="badge badge-ok">ملقحة ✓</span>`
-                : eg.fertileStatus === "infertile"
+                : isInfertile
                   ? `<span class="badge badge-loss">غير ملقحة ✗</span>`
-                  : `<span class="badge badge-gray">تخصيب: بانتظار الفحص (يوم 4: ${escapeHTML(candleDay)})</span>`;
+                  : `<span class="badge badge-gray">بانتظار فحص اليوم 4 (${escapeHTML(candleDay)})</span>`;
 
-              const hatchBadge = eg.hatchStatus === "hatched"
-                ? `<span class="badge badge-prod">فقست 🐣</span>`
-                : eg.hatchStatus === "unhatched"
-                  ? `<span class="badge badge-loss">لم تفقس</span>`
-                  : `<span class="badge badge-info">فقس: بانتظار</span>`;
+              let hatchSectionHtml = "";
+              if (isFertile) {
+                const hatchBadge = eg.hatchStatus === "hatched"
+                  ? `<span class="badge badge-prod">فقست 🐣</span>`
+                  : eg.hatchStatus === "unhatched"
+                    ? `<span class="badge badge-loss">لم تفقس</span>`
+                    : `<span class="badge badge-info">ملقحة — بانتظار الفقس</span>`;
 
-              const linkedChick = eg.chickId ? state.chicks.find(ch => ch.id === eg.chickId) : null;
-              const addChickBtn = (eg.hatchStatus === "hatched" && !linkedChick)
-                ? `<button type="button" class="btn btn-blue btn-sm" onclick="registerHatchedEggAsChick('${c.id}', '${eg.id}')">+ إضافة كفرخ (رقم ملاحق)</button>`
-                : linkedChick
-                  ? `<span class="badge badge-ok">مضاف كفرخ: ${escapeHTML(linkedChick.ring)}</span>`
-                  : "";
+                const linkedChick = eg.chickId ? state.chicks.find(ch => ch.id === eg.chickId) : null;
+                const addChickBtn = (eg.hatchStatus === "hatched" && !linkedChick)
+                  ? `<button type="button" class="btn btn-blue btn-sm" onclick="registerHatchedEggAsChick('${c.id}', '${eg.id}')">+ إضافة كفرخ (رقم ملاحق)</button>`
+                  : linkedChick
+                    ? `<span class="badge badge-ok">مضاف كفرخ: ${escapeHTML(linkedChick.ring)}</span>`
+                    : "";
+
+                hatchSectionHtml = `
+                  <div style="margin-top:6px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px;">
+                    <div>${hatchBadge} ${addChickBtn}</div>
+                    <div class="row-actions">
+                      <button type="button" class="btn btn-green btn-sm" onclick="setEggHatchStatus('${c.id}', '${eg.id}', 'hatched')">فقست</button>
+                      <button type="button" class="btn btn-red btn-sm" onclick="setEggHatchStatus('${c.id}', '${eg.id}', 'unhatched')">لم تفقس</button>
+                    </div>
+                  </div>
+                `;
+              }
 
               return `
-                <div class="egg-row">
-                  <div>
-                    <b>بيضة #${eg.num}</b>
-                    ${fertBadge}
-                    ${hatchBadge}
-                    ${addChickBtn}
+                <div class="egg-row" style="flex-direction:column; align-items:stretch;">
+                  <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px;">
+                    <div>
+                      <b>بيضة #${eg.num}</b>
+                      ${fertBadge}
+                    </div>
+                    <div class="row-actions">
+                      <button type="button" class="btn btn-green btn-sm" onclick="setEggFertility('${c.id}', '${eg.id}', 'fertile')">ملقحة</button>
+                      <button type="button" class="btn btn-red btn-sm" onclick="setEggFertility('${c.id}', '${eg.id}', 'infertile')">غير ملقحة</button>
+                      <button type="button" class="btn btn-sm" style="background:#6b7280;" onclick="setEggFertility('${c.id}', '${eg.id}', 'pending')">بانتظار</button>
+                    </div>
                   </div>
-                  <div class="row-actions">
-                    <button type="button" class="btn btn-green btn-sm" onclick="setEggFertility('${c.id}', '${eg.id}', 'fertile')">ملقحة</button>
-                    <button type="button" class="btn btn-red btn-sm" onclick="setEggFertility('${c.id}', '${eg.id}', 'infertile')">غير ملقحة</button>
-                    <button type="button" class="btn btn-blue btn-sm" onclick="setEggHatchStatus('${c.id}', '${eg.id}', 'hatched')">فقست</button>
-                    <button type="button" class="btn btn-sm" style="background:#6b7280;" onclick="setEggHatchStatus('${c.id}', '${eg.id}', 'unhatched')">لم تفقس</button>
-                  </div>
+                  ${hatchSectionHtml}
                 </div>
               `;
             }).join("");
