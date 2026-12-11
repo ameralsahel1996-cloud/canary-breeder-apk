@@ -516,38 +516,54 @@
     <!-- التكاثر ونقل البيض -->
     <section id="breeding" class="panel">
       <div class="card">
-        <h2>تسجيل حضنة جديدة</h2>
-        <div class="grid">
-          <div>
-            <label>اختر قفص الزوج المتزاوج (أنثى + ذكر)</label>
-            <select id="clutchCageSelect"></select>
+        <h2>
+          <span>تسجيل حضنة جديدة</span>
+          <button type="button" class="btn btn-sm" id="toggleAddClutchBtn" onclick="toggleAddForm('clutch')">+ حضنة جديدة</button>
+        </h2>
+
+        <div id="addClutchFormWrap" style="display:none; margin-top:10px; border-top:1px solid var(--border); padding-top:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <b style="color:var(--gold-dark);">نموذج تسجيل حضنة جديدة</b>
+            <button type="button" class="btn btn-gray btn-sm" onclick="toggleAddForm('clutch', false)">إغلاق</button>
           </div>
-          <div><label>تاريخ بدء الحضانة</label><input id="clutchStart" type="date" /></div>
-          <div><label>عدد البيض</label><input id="clutchEggs" type="number" min="1" max="10" value="4" /></div>
-          <div><label>مدة الفقس (أيام)</label><input id="hatchDays" type="number" min="10" max="20" value="13" /></div>
-          <div><label>مدة الفطام بعد الفقس (أيام)</label><input id="weanDays" type="number" min="20" max="45" value="30" /></div>
-        </div>
-        <div class="sub-meta">يتم فحص التخصيب بعد 4 أيام (ملقحة / غير ملقحة)، ثم تحديد (فقست / لم تفقس) للملقحة فقط. بعد الاختيار يتم القفل ولا يمكن التعديل.</div>
-        <div style="margin-top:10px;">
-          <button type="button" class="btn" onclick="addClutch()">+ حفظ الحضنة وحساب المواعيد</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>تنقيل بيض بين الحضنات / الأزواج</h2>
-        <div class="grid">
-          <div><label>من حضنة</label><select id="fromClutchId"></select></div>
-          <div><label>إلى حضنة</label><select id="toClutchId"></select></div>
-          <div><label>عدد البيض المنقول</label><input id="transferCount" type="number" min="1" max="10" value="1" /></div>
-          <div><label>تاريخ النقل</label><input id="transferDate" type="date" /></div>
-        </div>
-        <div style="margin-top:10px;">
-          <button type="button" class="btn btn-blue" onclick="transferEggs()">تنفيذ نقل البيض</button>
+          <div class="grid">
+            <div>
+              <label>اختر قفص الزوج المتزاوج (أنثى + ذكر)</label>
+              <select id="clutchCageSelect"></select>
+            </div>
+            <div><label>تاريخ بدء الحضانة</label><input id="clutchStart" type="date" /></div>
+            <div><label>عدد البيض</label><input id="clutchEggs" type="number" min="1" max="10" value="4" /></div>
+            <div><label>مدة الفقس (أيام)</label><input id="hatchDays" type="number" min="10" max="20" value="13" /></div>
+            <div><label>مدة الفطام بعد الفقس (أيام)</label><input id="weanDays" type="number" min="20" max="45" value="30" /></div>
+          </div>
+          <div class="sub-meta">لا يمكن بدء حضانة لأنثى لديها حضنة مفعلة (نشطة). يتم فحص التخصيب بعد 4 أيام (ملقحة / غير ملقحة)، ثم تحديد (فقست / لم تفقس) للملقحة فقط ويُقفل بعد الاختيار.</div>
+          <div style="margin-top:10px;">
+            <button type="button" class="btn" onclick="addClutch()">+ حفظ الحضنة وحساب المواعيد</button>
+          </div>
         </div>
       </div>
 
       <div class="card">
-        <h2>الحضنات المسجلة ومتابعة البيض</h2>
+        <h2>
+          <span>تنقيل بيض بين الحضنات / الأزواج</span>
+          <button type="button" class="btn btn-blue btn-sm" id="toggleTransferEggBtn" onclick="toggleTransferEggForm()">نقل بيض</button>
+        </h2>
+        <div id="transferEggFormWrap" style="display:none; margin-top:10px; border-top:1px solid var(--border); padding-top:12px;">
+          <div class="grid">
+            <div><label>من حضنة</label><select id="fromClutchId"></select></div>
+            <div><label>إلى حضنة</label><select id="toClutchId"></select></div>
+            <div><label>عدد البيض المنقول</label><input id="transferCount" type="number" min="1" max="10" value="1" /></div>
+            <div><label>تاريخ النقل</label><input id="transferDate" type="date" /></div>
+          </div>
+          <div style="margin-top:10px;" class="row-actions">
+            <button type="button" class="btn btn-blue" onclick="transferEggs()">تنفيذ نقل البيض</button>
+            <button type="button" class="btn btn-gray btn-sm" onclick="toggleTransferEggForm(false)">إغلاق</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>الحضنات (اضغط على خانة الحضنة لعرض البيض وحالته وتعديله تحتها)</h2>
         <div id="clutchesList"></div>
       </div>
 
@@ -660,7 +676,7 @@
   </main>
 
   <script>
-    const DB_KEY = "canary_breeder_app_v23";
+    const DB_KEY = "canary_breeder_app_v24";
 
     const initialDB = {
       cages: [
@@ -681,6 +697,7 @@
     let selectedBirdId = null;
     let selectedCageId = null;
     let selectedChickId = null;
+    let selectedClutchId = null;
 
     let editingCageId = null;
     let editingBirdId = null;
@@ -691,11 +708,13 @@
     let birdActionState = null;
     let chickActionState = null;
     let hatchingEggDraft = null;
+    let transferEggOpen = false;
 
     let addFormOpen = {
       cage: false,
       bird: false,
-      chick: false
+      chick: false,
+      clutch: false
     };
 
     function escapeHTML(str) {
@@ -777,6 +796,29 @@
       });
     }
 
+    function inferFemaleIdFromClutch(cl) {
+      if (cl.femaleId) return cl.femaleId;
+      const match = (cl.pair || "").match(/أنثى:\s*([^\s|—]+)/);
+      if (!match) return "";
+      const fRing = normalizeKey(match[1]);
+      const found = state.birds.find(b => b.sex === "أنثى" && normalizeKey(b.ring) === fRing);
+      return found ? found.id : "";
+    }
+
+    function doesFemaleHaveActiveClutch(femaleId, femaleRing = "") {
+      return state.clutches.some(c => {
+        if (c.status !== "نشطة") return false;
+        const cFemaleId = c.femaleId || inferFemaleIdFromClutch(c);
+        if (femaleId && cFemaleId && cFemaleId === femaleId) return true;
+        if (femaleRing) {
+          const normR = normalizeKey(femaleRing);
+          const match = (c.pair || "").match(/أنثى:\s*([^\s|—]+)/);
+          if (match && normalizeKey(match[1]) === normR) return true;
+        }
+        return false;
+      });
+    }
+
     function cloneInitial() {
       return {
         cages: initialDB.cages.map(c => ({
@@ -803,6 +845,7 @@
       try {
         const raw =
           localStorage.getItem(DB_KEY) ||
+          localStorage.getItem("canary_breeder_app_v23") ||
           localStorage.getItem("canary_breeder_app_v22") ||
           localStorage.getItem("canary_breeder_app_v21") ||
           localStorage.getItem("canary_breeder_app_v20") ||
@@ -832,6 +875,7 @@
           })) : [],
           clutches: Array.isArray(p.clutches) ? p.clutches.map(cl => ({
             ...cl,
+            femaleId: cl.femaleId || "",
             candlingDate: cl.candlingDate || addDays(cl.startDate || today(), 4),
             eggDetails: normalizeEggDetails(cl.eggs, cl.eggDetails, cl.startDate)
           })) : [],
@@ -947,27 +991,38 @@
       const wrapMap = {
         cage: "addCageFormWrap",
         bird: "addBirdFormWrap",
-        chick: "addChickFormWrap"
+        chick: "addChickFormWrap",
+        clutch: "addClutchFormWrap"
       };
       const btnMap = {
         cage: "toggleAddCageBtn",
         bird: "toggleAddBirdBtn",
-        chick: "toggleAddChickBtn"
+        chick: "toggleAddChickBtn",
+        clutch: "toggleAddClutchBtn"
       };
 
       const wrapEl = document.getElementById(wrapMap[section]);
       const btnEl = document.getElementById(btnMap[section]);
       if (wrapEl) wrapEl.style.display = nextVal ? "block" : "none";
-      if (btnEl) btnEl.textContent = nextVal ? "إخفاء نموذج الإضافة" : (
+      if (btnEl) btnEl.textContent = nextVal ? "إخفاء النموذج" : (
         section === "cage" ? "+ إضافة قفص" :
         section === "bird" ? "+ إضافة طائر أو فرخ" :
-        "+ إضافة فرخ جديد"
+        section === "chick" ? "+ إضافة فرخ جديد" :
+        "+ حضنة جديدة"
       );
 
       if (nextVal) {
         if (section === "cage") suggestNextCageName(true);
         if (section === "bird") suggestNextBirdRing(true);
       }
+    }
+
+    function toggleTransferEggForm(forceState = null) {
+      transferEggOpen = typeof forceState === "boolean" ? forceState : !transferEggOpen;
+      const wrap = document.getElementById("transferEggFormWrap");
+      const btn = document.getElementById("toggleTransferEggBtn");
+      if (wrap) wrap.style.display = transferEggOpen ? "block" : "none";
+      if (btn) btn.textContent = transferEggOpen ? "إخفاء النقل" : "نقل بيض";
     }
 
     function buildNextNumberedName(prefix, existingNames, padLength = 3) {
@@ -1319,7 +1374,7 @@
       }
     }
 
-    /* ================= الأقفاص: عرض + تعديل تحت الخانة مباشرة ================= */
+    /* ================= الأقفاص ================= */
     function selectCage(cageId) {
       if (selectedCageId === cageId) {
         selectedCageId = null;
@@ -1413,7 +1468,7 @@
       showToast("تم حذف القفص");
     }
 
-    /* ================= الطيور: عرض + تعديل (مدمج معه نقل الطائر) تحت الخانة مباشرة ================= */
+    /* ================= الطيور ================= */
     function selectBirdItem(birdId) {
       if (selectedBirdId === birdId) {
         selectedBirdId = null;
@@ -1631,7 +1686,7 @@
       suggestNextBirdRing(true);
     }
 
-    /* ================= الفراخ: عرض + تعديل تحت الخانة مباشرة ================= */
+    /* ================= الفراخ ================= */
     function selectChick(chickId) {
       if (selectedChickId === chickId) {
         selectedChickId = null;
@@ -1871,6 +1926,16 @@
     }
 
     /* ================= التكاثر ونقل البيض ================= */
+    function selectClutch(clutchId) {
+      if (selectedClutchId === clutchId) {
+        selectedClutchId = null;
+        if (hatchingEggDraft && hatchingEggDraft.clutchId === clutchId) hatchingEggDraft = null;
+      } else {
+        selectedClutchId = clutchId;
+      }
+      render();
+    }
+
     function addClutch() {
       const matedCages = getMatedCages();
       if (!matedCages.length) {
@@ -1879,6 +1944,10 @@
 
       const selectedCageId = document.getElementById("clutchCageSelect").value;
       const chosen = matedCages.find(m => m.cage.id === selectedCageId) || matedCages[0];
+
+      if (doesFemaleHaveActiveClutch(chosen.female.id, chosen.female.ring)) {
+        return showToast(`الأنثى (${chosen.female.ring}) لديها حضنة مفعلة حالياً ولا يمكن بدء حضانة جديدة لها`);
+      }
 
       const matingInfo = chosen.cage.matingDate ? ` | تزاوج: ${chosen.cage.matingDate}` : "";
       const pairLabel = `${chosen.cage.name} — أنثى: ${chosen.female.ring} / ذكر: ${chosen.male.ring}${matingInfo}`;
@@ -1891,9 +1960,10 @@
       const hatchDate = addDays(startDate, hatchDays);
       const weanDate = addDays(hatchDate, weanDays);
 
-      state.clutches.push({
+      const newClutch = {
         id: "cl_" + Date.now(),
         cageId: chosen.cage.id,
+        femaleId: chosen.female.id,
         pair: pairLabel,
         parentLabel: `أنثى: ${chosen.female.ring} + ذكر: ${chosen.male.ring}`,
         breed: chosen.female.breed || chosen.male.breed || "كناري",
@@ -1904,7 +1974,16 @@
         hatchDate,
         weanDate,
         status: "نشطة"
-      });
+      };
+
+      state.clutches.push(newClutch);
+      selectedClutchId = newClutch.id;
+      addFormOpen.clutch = false;
+      const wrapEl = document.getElementById("addClutchFormWrap");
+      const btnEl = document.getElementById("toggleAddClutchBtn");
+      if (wrapEl) wrapEl.style.display = "none";
+      if (btnEl) btnEl.textContent = "+ حضنة جديدة";
+
       saveState();
       showToast("تم حفظ الحضنة وجدولة فحص اليوم الرابع والفقس");
     }
@@ -1981,6 +2060,7 @@
       const flightCage = state.cages.find(c => c.type === "تطيير");
       const defaultCageId = cl.cageId || (flightCage ? flightCage.id : (state.cages[0] ? state.cages[0].id : ""));
 
+      selectedClutchId = clutchId;
       hatchingEggDraft = {
         clutchId,
         eggId,
@@ -2089,6 +2169,7 @@
         date
       });
 
+      selectedClutchId = toCl.id;
       saveState();
       showToast("تم نقل البيض");
     }
@@ -2102,6 +2183,7 @@
 
     function deleteClutch(id) {
       state.clutches = state.clutches.filter(c => c.id !== id);
+      if (selectedClutchId === id) selectedClutchId = null;
       if (hatchingEggDraft && hatchingEggDraft.clutchId === id) hatchingEggDraft = null;
       saveState();
       showToast("تم حذف الحضنة");
@@ -2199,6 +2281,7 @@
             chicks: Array.isArray(parsed.chicks) ? parsed.chicks.map(ch => ({ ...ch, parent: ch.parent || "غير محدد", hatchDate: ch.hatchDate || "" })) : [],
             clutches: Array.isArray(parsed.clutches) ? parsed.clutches.map(cl => ({
               ...cl,
+              femaleId: cl.femaleId || "",
               candlingDate: cl.candlingDate || addDays(cl.startDate || today(), 4),
               eggDetails: normalizeEggDetails(cl.eggs, cl.eggDetails, cl.startDate)
             })) : [],
@@ -2215,6 +2298,7 @@
           selectedCageId = null;
           selectedBirdId = null;
           selectedChickId = null;
+          selectedClutchId = null;
           editingCageId = null;
           editingBirdId = null;
           editingChickId = null;
@@ -2241,6 +2325,7 @@
       selectedCageId = null;
       selectedBirdId = null;
       selectedChickId = null;
+      selectedClutchId = null;
       editingCageId = null;
       editingBirdId = null;
       editingChickId = null;
@@ -2316,8 +2401,10 @@
 
       document.getElementById("clutchCageSelect").innerHTML = matedCages.length
         ? matedCages.map(m => {
+            const busyFemale = doesFemaleHaveActiveClutch(m.female.id, m.female.ring);
             const mTxt = m.cage.matingDate ? ` | تزاوج: ${m.cage.matingDate}` : "";
-            return `<option value="${escapeHTML(m.cage.id)}">${escapeHTML(m.cage.name)} — أنثى: ${escapeHTML(m.female.ring)} | ذكر: ${escapeHTML(m.male.ring)}${escapeHTML(mTxt)}</option>`;
+            const busyTxt = busyFemale ? " (الأنثى لديها حضنة مفعلة)" : "";
+            return `<option value="${escapeHTML(m.cage.id)}">${escapeHTML(m.cage.name)} — أنثى: ${escapeHTML(m.female.ring)} | ذكر: ${escapeHTML(m.male.ring)}${escapeHTML(mTxt)}${escapeHTML(busyTxt)}</option>`;
           }).join("")
         : `<option value="">لا توجد أقفاص تزاوج بأزواج متزاوجة حالياً</option>`;
 
@@ -2325,7 +2412,7 @@
       document.getElementById("fromClutchId").innerHTML = clutchOptions || `<option value="">لا توجد حضنات</option>`;
       document.getElementById("toClutchId").innerHTML = clutchOptions || `<option value="">لا توجد حضنات</option>`;
 
-      /* ================= عرض الأقفاص وتفاصيلها وتعديلها تحت كل خانة مباشرة ================= */
+      /* ================= الأقفاص ================= */
       if (!state.cages.length) {
         document.getElementById("cagesList").innerHTML = `<div class="sub-meta">لم تتم إضافة أقفاص بعد. اضغط على <b>+ إضافة قفص</b> بالاعلى.</div>`;
       } else {
@@ -2418,7 +2505,7 @@
         }).join("");
       }
 
-      /* ================= عرض الطيور وتفاصيلها وتعديلها (شامل نقل الطائر) تحت كل خانة مباشرة ================= */
+      /* ================= الطيور ================= */
       if (!state.birds.length) {
         document.getElementById("birdsPageList").innerHTML = `<div class="sub-meta">لا توجد طيور نشطة مسجلة حالياً. اضغط على <b>+ إضافة طائر أو فرخ</b> بالاعلى.</div>`;
       } else {
@@ -2551,7 +2638,7 @@
         }).join("");
       }
 
-      /* ================= عرض الفراخ وتفاصيلها وتعديلها تحت كل خانة مباشرة ================= */
+      /* ================= الفراخ ================= */
       if (!state.chicks.length) {
         document.getElementById("chicksList").innerHTML = `<div class="sub-meta">لم تتم إضافة فراخ بعد. اضغط على <b>+ إضافة فرخ جديد</b> بالاعلى.</div>`;
       } else {
@@ -2717,9 +2804,10 @@
         }).join("");
       }
 
-      /* ================= الحضنات: تعديل البيض والفقس يظهر تحت صف البيضة مباشرة ================= */
+      /* ================= الحضنات: عرض كخانات وعند الضغط عليها يظهر البيض وحالته تحتها ================= */
       document.getElementById("clutchesList").innerHTML = state.clutches.length
         ? state.clutches.map(c => {
+            const isSel = c.id === selectedClutchId;
             const candleDay = c.candlingDate || addDays(c.startDate, 4);
             const elapsed = daysBetween(c.startDate, today());
             const dayNote = elapsed !== null && elapsed >= 0 ? ` • مضى ${elapsed} ${elapsed === 1 ? "يوم" : "أيام"}` : "";
@@ -2729,138 +2817,156 @@
             const infertileCount = eggsList.filter(e => e.fertileStatus === "infertile").length;
             const hatchedCount = eggsList.filter(e => e.fertileStatus === "fertile" && e.hatchStatus === "hatched").length;
 
-            const eggsRowsHtml = eggsList.map(eg => {
-              const fertDecided = eg.fertileStatus !== "pending";
-              const isFertile = eg.fertileStatus === "fertile";
-              const isInfertile = eg.fertileStatus === "infertile";
+            let inlineHtml = "";
+            if (isSel) {
+              const eggsRowsHtml = eggsList.map(eg => {
+                const fertDecided = eg.fertileStatus !== "pending";
+                const isFertile = eg.fertileStatus === "fertile";
+                const isInfertile = eg.fertileStatus === "infertile";
 
-              const fertBadge = isFertile
-                ? `<span class="badge badge-ok">ملقحة ✓ (مقفلة)</span>`
-                : isInfertile
-                  ? `<span class="badge badge-loss">غير ملقحة ✗ (مقفلة)</span>`
-                  : `<span class="badge badge-gray">بانتظار فحص اليوم 4 (${escapeHTML(candleDay)})</span>`;
+                const fertBadge = isFertile
+                  ? `<span class="badge badge-ok">ملقحة ✓ (مقفلة)</span>`
+                  : isInfertile
+                    ? `<span class="badge badge-loss">غير ملقحة ✗ (مقفلة)</span>`
+                    : `<span class="badge badge-gray">بانتظار فحص اليوم 4 (${escapeHTML(candleDay)})</span>`;
 
-              const fertButtonsHtml = !fertDecided
-                ? `
-                  <div class="row-actions">
-                    <button type="button" class="btn btn-green btn-sm" onclick="setEggFertility('${c.id}', '${eg.id}', 'fertile')">ملقحة</button>
-                    <button type="button" class="btn btn-red btn-sm" onclick="setEggFertility('${c.id}', '${eg.id}', 'infertile')">غير ملقحة</button>
-                  </div>
-                `
-                : "";
-
-              let hatchSectionHtml = "";
-              if (isFertile) {
-                const hatchDecided = eg.hatchStatus !== "pending";
-                const linkedChick = eg.chickId ? state.chicks.find(ch => ch.id === eg.chickId) : null;
-
-                const hatchBadge = eg.hatchStatus === "hatched"
-                  ? `<span class="badge badge-prod">فقست 🐣 (مقفلة)</span>`
-                  : eg.hatchStatus === "unhatched"
-                    ? `<span class="badge badge-loss">لم تفقس (مقفلة)</span>`
-                    : `<span class="badge badge-info">ملقحة — بانتظار الفقس</span>`;
-
-                const chickTag = linkedChick
-                  ? `<span class="badge badge-ok">الفرخ: ${escapeHTML(linkedChick.ring)} (${escapeHTML(getCageNameById(linkedChick.cageId))})</span>`
-                  : "";
-
-                const hatchButtonsHtml = !hatchDecided
+                const fertButtonsHtml = !fertDecided
                   ? `
                     <div class="row-actions">
-                      <button type="button" class="btn btn-green btn-sm" onclick="openHatchDetailsForm('${c.id}', '${eg.id}')">فقست</button>
-                      <button type="button" class="btn btn-red btn-sm" onclick="markEggUnhatched('${c.id}', '${eg.id}')">لم تفقس</button>
+                      <button type="button" class="btn btn-green btn-sm" onclick="setEggFertility('${c.id}', '${eg.id}', 'fertile')">ملقحة</button>
+                      <button type="button" class="btn btn-red btn-sm" onclick="setEggFertility('${c.id}', '${eg.id}', 'infertile')">غير ملقحة</button>
                     </div>
                   `
                   : "";
 
-                let hatchFormHtml = "";
-                if (!hatchDecided && hatchingEggDraft && hatchingEggDraft.clutchId === c.id && hatchingEggDraft.eggId === eg.id) {
-                  const hatchCageOpts = state.cages
-                    .map(cg => `<option value="${escapeHTML(cg.id)}" ${cg.id === hatchingEggDraft.cageId ? "selected" : ""}>${escapeHTML(cg.name)} (${escapeHTML(cg.type)})</option>`)
-                    .join("");
+                let hatchSectionHtml = "";
+                if (isFertile) {
+                  const hatchDecided = eg.hatchStatus !== "pending";
+                  const linkedChick = eg.chickId ? state.chicks.find(ch => ch.id === eg.chickId) : null;
 
-                  hatchFormHtml = `
-                    <div class="hatch-form-box">
-                      <div style="font-weight:700; margin-bottom:8px; color:var(--green);">إدخال معلومات الفرخ الفاقس (تحت بيضة #${eg.num}):</div>
-                      <div class="grid">
-                        <div>
-                          <label>رقم الحلقة / الاسم</label>
-                          <input id="hatchChickRing" value="${escapeHTML(hatchingEggDraft.ring)}" />
+                  const hatchBadge = eg.hatchStatus === "hatched"
+                    ? `<span class="badge badge-prod">فقست 🐣 (مقفلة)</span>`
+                    : eg.hatchStatus === "unhatched"
+                      ? `<span class="badge badge-loss">لم تفقس (مقفلة)</span>`
+                      : `<span class="badge badge-info">ملقحة — بانتظار الفقس</span>`;
+
+                  const chickTag = linkedChick
+                    ? `<span class="badge badge-ok">الفرخ: ${escapeHTML(linkedChick.ring)} (${escapeHTML(getCageNameById(linkedChick.cageId))})</span>`
+                    : "";
+
+                  const hatchButtonsHtml = !hatchDecided
+                    ? `
+                      <div class="row-actions">
+                        <button type="button" class="btn btn-green btn-sm" onclick="openHatchDetailsForm('${c.id}', '${eg.id}')">فقست</button>
+                        <button type="button" class="btn btn-red btn-sm" onclick="markEggUnhatched('${c.id}', '${eg.id}')">لم تفقس</button>
+                      </div>
+                    `
+                    : "";
+
+                  let hatchFormHtml = "";
+                  if (!hatchDecided && hatchingEggDraft && hatchingEggDraft.clutchId === c.id && hatchingEggDraft.eggId === eg.id) {
+                    const hatchCageOpts = state.cages
+                      .map(cg => `<option value="${escapeHTML(cg.id)}" ${cg.id === hatchingEggDraft.cageId ? "selected" : ""}>${escapeHTML(cg.name)} (${escapeHTML(cg.type)})</option>`)
+                      .join("");
+
+                    hatchFormHtml = `
+                      <div class="hatch-form-box">
+                        <div style="font-weight:700; margin-bottom:8px; color:var(--green);">إدخال معلومات الفرخ الفاقس (تحت بيضة #${eg.num}):</div>
+                        <div class="grid">
+                          <div>
+                            <label>رقم الحلقة / الاسم</label>
+                            <input id="hatchChickRing" value="${escapeHTML(hatchingEggDraft.ring)}" />
+                          </div>
+                          <div>
+                            <label>النوع / اللون</label>
+                            <input id="hatchChickBreed" value="${escapeHTML(hatchingEggDraft.breed)}" />
+                          </div>
+                          <div>
+                            <label>تاريخ الفقس</label>
+                            <input id="hatchChickDate" type="date" value="${escapeHTML(hatchingEggDraft.hatchDate)}" />
+                          </div>
+                          <div>
+                            <label>القفص</label>
+                            <select id="hatchChickCage">${hatchCageOpts}</select>
+                          </div>
+                          <div>
+                            <label>سعر / تكلفة (اختياري)</label>
+                            <input id="hatchChickCost" type="number" min="0" step="0.01" value="${escapeHTML(hatchingEggDraft.cost)}" />
+                          </div>
                         </div>
-                        <div>
-                          <label>النوع / اللون</label>
-                          <input id="hatchChickBreed" value="${escapeHTML(hatchingEggDraft.breed)}" />
-                        </div>
-                        <div>
-                          <label>تاريخ الفقس</label>
-                          <input id="hatchChickDate" type="date" value="${escapeHTML(hatchingEggDraft.hatchDate)}" />
-                        </div>
-                        <div>
-                          <label>القفص</label>
-                          <select id="hatchChickCage">${hatchCageOpts}</select>
-                        </div>
-                        <div>
-                          <label>سعر / تكلفة (اختياري)</label>
-                          <input id="hatchChickCost" type="number" min="0" step="0.01" value="${escapeHTML(hatchingEggDraft.cost)}" />
+                        <div class="row-actions" style="margin-top:10px;">
+                          <button type="button" class="btn btn-green btn-sm" onclick="confirmHatchedEggAndAddChick()">تأكيد الفقس وإضافة الفرخ</button>
+                          <button type="button" class="btn btn-gray btn-sm" onclick="cancelHatchDetailsForm()">إلغاء</button>
                         </div>
                       </div>
-                      <div class="row-actions" style="margin-top:10px;">
-                        <button type="button" class="btn btn-green btn-sm" onclick="confirmHatchedEggAndAddChick()">تأكيد الفقس وإضافة الفرخ</button>
-                        <button type="button" class="btn btn-gray btn-sm" onclick="cancelHatchDetailsForm()">إلغاء</button>
+                    `;
+                  }
+
+                  hatchSectionHtml = `
+                    <div style="margin-top:6px;">
+                      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px;">
+                        <div>${hatchBadge} ${chickTag}</div>
+                        ${hatchButtonsHtml}
                       </div>
+                      ${hatchFormHtml}
                     </div>
                   `;
                 }
 
-                hatchSectionHtml = `
-                  <div style="margin-top:6px;">
+                return `
+                  <div class="egg-row">
                     <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px;">
-                      <div>${hatchBadge} ${chickTag}</div>
-                      ${hatchButtonsHtml}
+                      <div>
+                        <b>بيضة #${eg.num}</b>
+                        ${fertBadge}
+                      </div>
+                      ${fertButtonsHtml}
                     </div>
-                    ${hatchFormHtml}
+                    ${hatchSectionHtml}
                   </div>
                 `;
-              }
+              }).join("");
 
-              return `
-                <div class="egg-row">
-                  <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px;">
-                    <div>
-                      <b>بيضة #${eg.num}</b>
-                      ${fertBadge}
+              inlineHtml = `
+                <div class="inline-panel">
+                  <div class="detail-box">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+                      <b style="color:var(--gold-dark);">تفاصيل الحضنة وحالة البيض</b>
+                      <div class="row-actions">
+                        <button type="button" class="btn btn-green btn-sm" onclick="toggleClutch('${c.id}')">${c.status === "نشطة" ? "إتمام" : "تنشيط"}</button>
+                        <button type="button" class="btn btn-red btn-sm" onclick="deleteClutch('${c.id}')">حذف</button>
+                      </div>
                     </div>
-                    ${fertButtonsHtml}
-                  </div>
-                  ${hatchSectionHtml}
-                </div>
-              `;
-            }).join("");
-
-            return `
-              <div class="item" style="flex-direction:column; align-items:stretch;">
-                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">
-                  <div>
-                    <b>${escapeHTML(c.pair)}</b>
-                    <span class="badge ${c.status === "نشطة" ? "badge-ok" : "badge-gray"}">${escapeHTML(c.status)}</span>
-                    <span class="badge">البيض: ${c.eggs}</span>
-                    <span class="badge badge-ok">ملقح: ${fertileCount}</span>
-                    <span class="badge badge-loss">غير ملقح: ${infertileCount}</span>
-                    <span class="badge badge-prod">فقس: ${hatchedCount}</span>
+                    <div>
+                      <span class="badge">البيض: ${c.eggs}</span>
+                      <span class="badge badge-ok">ملقح: ${fertileCount}</span>
+                      <span class="badge badge-loss">غير ملقح: ${infertileCount}</span>
+                      <span class="badge badge-prod">فقس: ${hatchedCount}</span>
+                    </div>
                     <div class="sub-meta">
                       الحضانة: <b>${escapeHTML(c.startDate)}</b>${escapeHTML(dayNote)} | فحص 4 أيام: <b>${escapeHTML(candleDay)}</b> | الفقس: <b>${escapeHTML(c.hatchDate)}</b> | الفطام: <b>${escapeHTML(c.weanDate)}</b>
                     </div>
                   </div>
-                  <div class="row-actions">
-                    <button type="button" class="btn btn-green btn-sm" onclick="toggleClutch('${c.id}')">${c.status === "نشطة" ? "إتمام" : "تنشيط"}</button>
-                    <button type="button" class="btn btn-red btn-sm" onclick="deleteClutch('${c.id}')">حذف</button>
-                  </div>
+                  <div style="margin-top:8px;">${eggsRowsHtml}</div>
                 </div>
-                <div style="margin-top:8px;">${eggsRowsHtml}</div>
+              `;
+            }
+
+            return `
+              <div class="entity-group">
+                <div class="entity-list-btn ${isSel ? "selected" : ""}" onclick="selectClutch('${c.id}')">
+                  <div>
+                    <b>🪺 ${escapeHTML(c.pair)}</b>
+                    <span class="badge ${c.status === "نشطة" ? "badge-ok" : "badge-gray"}">${escapeHTML(c.status)}</span>
+                    <span class="badge">بيض: ${c.eggs}</span>
+                  </div>
+                  <span class="badge badge-gray">${isSel ? "إخفاء ▲" : "البيض ▼"}</span>
+                </div>
+                ${inlineHtml}
               </div>
             `;
           }).join("")
-        : `<div class="sub-meta">لا توجد حضنات مسجلة.</div>`;
+        : `<div class="sub-meta">لا توجد حضنات مسجلة. اضغط على <b>+ حضنة جديدة</b> بالاعلى.</div>`;
 
       document.getElementById("transfersList").innerHTML = state.eggTransfers.length
         ? state.eggTransfers.map(tr => `
