@@ -261,10 +261,9 @@
 
     .egg-row {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
       background: #f9fafb;
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -473,20 +472,8 @@
       </div>
 
       <div class="card">
-        <h2>قائمة الطيور (اضغط على اسم الطائر لعرض معلوماته وتعديله تحته)</h2>
+        <h2>قائمة الطيور (اضغط على اسم الطائر لعرض معلوماته وتعديله ونقله تحته)</h2>
         <div id="birdsPageList"></div>
-      </div>
-
-      <div class="card">
-        <h2>تنقيل طائر بين الأقفاص</h2>
-        <div class="grid">
-          <div><label>الطائر</label><select id="moveBirdId"></select></div>
-          <div><label>القفص الجديد</label><select id="moveCageId"></select></div>
-          <div><label>تاريخ التزاوج (إذا تكوّن زوج في القفص)</label><input id="matingDateInput" type="date" /></div>
-        </div>
-        <div style="margin-top:10px;">
-          <button type="button" class="btn btn-green" onclick="moveBird()">نقل الطائر</button>
-        </div>
       </div>
     </section>
 
@@ -673,7 +660,7 @@
   </main>
 
   <script>
-    const DB_KEY = "canary_breeder_app_v22";
+    const DB_KEY = "canary_breeder_app_v23";
 
     const initialDB = {
       cages: [
@@ -816,6 +803,7 @@
       try {
         const raw =
           localStorage.getItem(DB_KEY) ||
+          localStorage.getItem("canary_breeder_app_v22") ||
           localStorage.getItem("canary_breeder_app_v21") ||
           localStorage.getItem("canary_breeder_app_v20") ||
           localStorage.getItem("canary_breeder_app_v19") ||
@@ -1170,7 +1158,7 @@
 
       if (hasMale && hasFemale) {
         if (!cage.matingDate) {
-          cage.matingDate = chosenMatingDate || document.getElementById("matingDateInput").value || today();
+          cage.matingDate = chosenMatingDate || today();
         } else if (chosenMatingDate) {
           cage.matingDate = chosenMatingDate;
         }
@@ -1425,7 +1413,7 @@
       showToast("تم حذف القفص");
     }
 
-    /* ================= الطيور: عرض + تعديل تحت الخانة مباشرة ================= */
+    /* ================= الطيور: عرض + تعديل (مدمج معه نقل الطائر) تحت الخانة مباشرة ================= */
     function selectBirdItem(birdId) {
       if (selectedBirdId === birdId) {
         selectedBirdId = null;
@@ -1455,6 +1443,7 @@
       const acquiredDate = document.getElementById("editBirdAcquiredDate")?.value || "";
       const cost = parseFloat(document.getElementById("editBirdCost")?.value) || 0;
       const newCageId = document.getElementById("editBirdCage")?.value || "";
+      const matingDate = document.getElementById("editBirdMatingDate")?.value || "";
 
       if (!ring) return showToast("يرجى إدخال رقم الحلقة أو الاسم");
       if (isDuplicateBirdRing(ring, birdId)) {
@@ -1471,6 +1460,8 @@
       }
 
       const oldCageId = bird.cageId;
+      const movedCage = oldCageId !== newCageId;
+
       bird.ring = ring;
       bird.breed = breed;
       bird.sex = sex;
@@ -1480,13 +1471,13 @@
       bird.cageId = newCageId;
 
       if (oldCageId) syncCageMatingStatus(oldCageId);
-      if (newCageId) syncCageMatingStatus(newCageId, today());
+      if (newCageId) syncCageMatingStatus(newCageId, matingDate || today());
 
       editingBirdId = null;
       selectedBirdId = bird.id;
       saveState();
       suggestNextBirdRing(true);
-      showToast("تم تعديل معلومات الطائر");
+      showToast(movedCage ? "تم تعديل معلومات الطائر ونقله" : "تم تعديل معلومات الطائر");
     }
 
     function addBird() {
@@ -1638,32 +1629,6 @@
 
       saveState();
       suggestNextBirdRing(true);
-    }
-
-    function moveBird() {
-      const birdId = document.getElementById("moveBirdId").value;
-      const cageId = document.getElementById("moveCageId").value;
-      const matingDate = document.getElementById("matingDateInput").value || today();
-      const bird = state.birds.find(b => b.id === birdId);
-      const cage = state.cages.find(c => c.id === cageId);
-      if (!bird || !cage) return;
-
-      if (bird.cageId === cageId) return showToast("الطائر موجود بالفعل في هذا القفص");
-
-      const breedCheck = validateBreedingCagePlacement(cage, bird, bird.id);
-      if (!breedCheck.ok) return showToast(breedCheck.message);
-
-      const capCheck = canAddAdultToCage(cage, bird.id);
-      if (!capCheck.ok) return showToast(capCheck.message);
-
-      const oldCageId = bird.cageId;
-      bird.cageId = cageId;
-
-      if (oldCageId) syncCageMatingStatus(oldCageId);
-      syncCageMatingStatus(cageId, matingDate);
-
-      saveState();
-      showToast("تم نقل الطائر");
     }
 
     /* ================= الفراخ: عرض + تعديل تحت الخانة مباشرة ================= */
@@ -1897,7 +1862,7 @@
 
       state.chicks = state.chicks.filter(c => c.id !== chick.id);
       if (selectedChickId === chick.id) selectedChickId = null;
-      if (editingChickId === chick.id) editingChickId = null;
+      if (editingChickId === chickId) editingChickId = null;
       maturingChickId = null;
       movingChickId = null;
       chickActionState = null;
@@ -2004,6 +1969,11 @@
       }
       if (egg.hatchStatus !== "pending") {
         return showToast("تم تحديد حالة الفقس مسبقاً ولا يمكن تعديلها");
+      }
+
+      if (hatchingEggDraft && hatchingEggDraft.clutchId === clutchId && hatchingEggDraft.eggId === eggId) {
+        hatchingEggDraft = null;
+        return render();
       }
 
       const currentPrefix = (document.getElementById("birdPrefix").value || "YK-").trim() || "YK-";
@@ -2337,10 +2307,6 @@
       const cageOptions = state.cages.map(c => `<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)} (${escapeHTML(c.type)})</option>`).join("");
       document.getElementById("birdCage").innerHTML = cageOptions || `<option value="">أضف قفصاً أولاً</option>`;
       document.getElementById("chickCage").innerHTML = cageOptions || `<option value="">أضف قفصاً أولاً</option>`;
-      document.getElementById("moveCageId").innerHTML = cageOptions || `<option value="">أضف قفصاً أولاً</option>`;
-      document.getElementById("moveBirdId").innerHTML = state.birds.length
-        ? state.birds.map(b => `<option value="${escapeHTML(b.id)}">${escapeHTML(b.ring)} • ${escapeHTML(b.sex)} (${escapeHTML(b.breed)})</option>`).join("")
-        : `<option value="">لا توجد طيور</option>`;
 
       const parentOptionsHtml = `<option value="">بدون أهل / غير محدد</option>` +
         ownedPairs.map(p => `<option value="${escapeHTML(p.id)}">${escapeHTML(p.label)}</option>`).join("");
@@ -2452,7 +2418,7 @@
         }).join("");
       }
 
-      /* ================= عرض الطيور وتفاصيلها وتعديلها تحت كل خانة مباشرة ================= */
+      /* ================= عرض الطيور وتفاصيلها وتعديلها (شامل نقل الطائر) تحت كل خانة مباشرة ================= */
       if (!state.birds.length) {
         document.getElementById("birdsPageList").innerHTML = `<div class="sub-meta">لا توجد طيور نشطة مسجلة حالياً. اضغط على <b>+ إضافة طائر أو فرخ</b> بالاعلى.</div>`;
       } else {
@@ -2462,6 +2428,9 @@
 
           if (isSel) {
             const ageText = formatAgeFromDate(b.birthDate);
+            const currentCageObj = state.cages.find(c => c.id === b.cageId);
+            const defaultMatingDate = (currentCageObj && currentCageObj.matingDate) || today();
+
             let editHtml = "";
             if (editingBirdId === b.id) {
               const editBirdCageOpts = `<option value="">بدون قفص</option>` +
@@ -2469,7 +2438,7 @@
 
               editHtml = `
                 <div class="edit-box">
-                  <div style="font-weight:700; margin-bottom:8px; color:var(--blue);">تعديل معلومات الطائر (${escapeHTML(b.ring)}):</div>
+                  <div style="font-weight:700; margin-bottom:8px; color:var(--blue);">تعديل معلومات الطائر ونقله (${escapeHTML(b.ring)}):</div>
                   <div class="grid">
                     <div>
                       <label>رقم الحلقة / الاسم</label>
@@ -2499,8 +2468,12 @@
                       <input id="editBirdCost" type="number" min="0" step="0.01" value="${escapeHTML(b.cost || 0)}" />
                     </div>
                     <div>
-                      <label>القفص</label>
+                      <label>القفص (نقل الطائر)</label>
                       <select id="editBirdCage">${editBirdCageOpts}</select>
+                    </div>
+                    <div>
+                      <label>تاريخ التزاوج (إذا تكوّن زوج في القفص)</label>
+                      <input id="editBirdMatingDate" type="date" value="${escapeHTML(defaultMatingDate)}" />
                     </div>
                   </div>
                   <div class="row-actions" style="margin-top:10px;">
@@ -2544,7 +2517,7 @@
                   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
                     <b style="color:var(--gold-dark);">معلومات الطائر: ${escapeHTML(b.ring)}</b>
                     <div class="row-actions">
-                      <button type="button" class="btn btn-blue btn-sm" onclick="openEditBird('${b.id}')">تعديل</button>
+                      <button type="button" class="btn btn-blue btn-sm" onclick="openEditBird('${b.id}')">تعديل / نقل</button>
                       <button type="button" class="btn btn-green btn-sm" onclick="openBirdAction('${b.id}', 'sell')">بيع</button>
                       <button type="button" class="btn btn-red btn-sm" onclick="openBirdAction('${b.id}', 'dead')">نفق</button>
                     </div>
@@ -2744,7 +2717,7 @@
         }).join("");
       }
 
-      /* ================= الحضنات ================= */
+      /* ================= الحضنات: تعديل البيض والفقس يظهر تحت صف البيضة مباشرة ================= */
       document.getElementById("clutchesList").innerHTML = state.clutches.length
         ? state.clutches.map(c => {
             const candleDay = c.candlingDate || addDays(c.startDate, 4);
@@ -2808,7 +2781,7 @@
 
                   hatchFormHtml = `
                     <div class="hatch-form-box">
-                      <div style="font-weight:700; margin-bottom:8px; color:var(--green);">إدخال معلومات الفرخ الفاقس (بيضة #${eg.num}):</div>
+                      <div style="font-weight:700; margin-bottom:8px; color:var(--green);">إدخال معلومات الفرخ الفاقس (تحت بيضة #${eg.num}):</div>
                       <div class="grid">
                         <div>
                           <label>رقم الحلقة / الاسم</label>
@@ -2851,7 +2824,7 @@
               }
 
               return `
-                <div class="egg-row" style="flex-direction:column; align-items:stretch;">
+                <div class="egg-row">
                   <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px;">
                     <div>
                       <b>بيضة #${eg.num}</b>
@@ -2966,7 +2939,6 @@
 
     document.getElementById("birdAcquiredDate").value = today();
     document.getElementById("chickHatchDate").value = today();
-    document.getElementById("matingDateInput").value = today();
     document.getElementById("clutchStart").value = today();
     document.getElementById("transferDate").value = today();
     document.getElementById("taskDate").value = today();
